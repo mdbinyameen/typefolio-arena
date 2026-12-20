@@ -89,7 +89,7 @@ for (const file of ["rules.js", "app.js", "arena.js"])
   }
   assert.equal(player.points,30)
   for(let i=0;i<12;i++){await move({op:"ask",kind:"type"});await move({op:"answer",answer:player.quiz.correct})}
-  await move({op:"buy"});assert.equal(screen,"sealed");assert.match(get("main").innerHTML,/Tap to reveal/);screen="reward";renderPlay();assert.match(get("main").innerHTML,/Added to My index/);assert.equal(player.points,0);assert.equal(collected.size,initial+1)
+  await move({op:"buy"});assert.equal(screen,"sealed");assert.match(get("main").innerHTML,/Tap to reveal/);screen="reward";renderPlay();assert.match(get("main").innerHTML,/Added to My index/);assert.equal(player.points,0);assert.equal(collected.size,initial+3);assert.equal(result.cards.length,3)
   go(1,{reset:true});openProfile(1);assert.match(get("sheetContent").innerHTML,/Base stats/);
   await Promise.resolve();await Promise.resolve();
   console.log("PASS: all 1,025 entries, offline stats, navigation, search/filters, collection, favourites, type matchups, three quizzes and reward draw.");
