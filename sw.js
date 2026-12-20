@@ -1,4 +1,4 @@
-const CACHE = "typefolio-v7";
+const CACHE = "typefolio-v8";
 const FILES = [
   "./",
   "./index.html",
@@ -16,7 +16,7 @@ self.addEventListener("install", (event) =>
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(FILES))
+      .then((cache) => cache.addAll(FILES.map(path => new Request(path, { cache: "reload" }))))
       .then(() => self.skipWaiting()),
   ),
 );
@@ -41,7 +41,7 @@ self.addEventListener("fetch", (event) => {
   )
     return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" })
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
