@@ -40,12 +40,16 @@ const btn = (label, cmd, value = "", disabled = false) =>
   `<button class="chip" data-cmd="${cmd}" data-val="${esc(value)}" ${disabled ? "disabled" : ""}>${esc(label)}</button>`;
 const lookup = get("lookup"),
   term = get("term");
-get("find").onclick = () => {
+function clearLookup() {
   term.value = "";
   get("suggest").innerHTML = "";
-  lookup.showModal();
-  term.focus();
-};
+}
+document.addEventListener("pointerdown", e => {
+  if (!lookup.contains(e.target)) clearLookup();
+});
+lookup.addEventListener("focusout", e => {
+  if (e.relatedTarget && !lookup.contains(e.relatedTarget)) clearLookup();
+});
 term.oninput = () => {
   const q = term.value.trim().toLowerCase().replace(/^#/, "");
   const matches = q
@@ -64,11 +68,13 @@ term.oninput = () => {
 lookup.onclick = (e) => {
   const hit = e.target.closest("[data-hit]");
   if (hit) {
-    lookup.close();
+    clearLookup();
+    term.blur();
     go(+hit.dataset.hit, { reset: true });
   }
 };
 term.onkeydown = (e) => {
+  if (e.key === "Escape") { clearLookup(); term.blur(); }
   if (e.key === "Enter") get("suggest").querySelector("button")?.click();
 };
 async function move(m, key = token) {
@@ -177,7 +183,7 @@ function portrait(id) {
 function quiz() {
   const q = result || player.quiz;
   if (!q) return hub();
-  return `<div class="game-question"><div class="pair">${portrait(q.id)}${q.other ? portrait(q.other) : ""}</div><h3>${q.other ? "Which has higher " + STATS[q.stat] + "?" : q.kind === "type" ? "What is its primary type?" : "Which generation introduced it?"}</h3>Streak ${player.streak} · Best ${player.best}</div><div class="answer-grid">${q.choices.map((c) => `<button class="answer ${result ? (c === q.correct ? "correct" : c === q.answer ? "wrong" : "") : ""}" data-cmd="answer" data-val="${esc(c)}" ${result ? "disabled" : ""}>${esc(cap(c))}${result && q.other ? " · " + byId.get(c === byId.get(q.id).name ? q.id : q.other).stats[q.stat] : ""}</button>`).join("")}</div>${result ? `<h3>${q.answer === q.correct ? "Correct! +10 points" : "Answer · " + esc(cap(q.correct))}</h3>${btn("Next question", "ask", q.kind)}` : ""}`;
+  return `<div class="game-question"><div class="pair">${portrait(q.id)}${q.other ? portrait(q.other) : ""}</div><h3>${q.other ? "Which has higher " + STATS[q.stat] + "?" : q.kind === "type" ? "What is its primary type?" : "Which generation introduced it?"}</h3>Streak ${player.streak} · Best ${player.best}</div><div class="answer-grid">${q.choices.map((c) => `<button class="answer ${result ? (c === q.correct ? "correct" : c === q.answer ? "wrong" : "") : ""}" data-cmd="answer" data-val="${esc(c)}" ${result ? "disabled" : ""}>${esc(cap(c))}${result && q.other ? " · " + byId.get(c === byId.get(q.id).name ? q.id : q.other).stats[q.stat] : ""}</button>`).join("")}</div>${result ? `<h3>${q.answer === q.correct ? "Correct! +10 points" : "Wrong −" + (q.cost ?? 0) + " pts · Answer · " + esc(cap(q.correct))}</h3>${btn("Next question", "ask", q.kind)}` : ""}`;
 }
 function glyph(name) {
   const shapes = {
@@ -213,7 +219,7 @@ function hub() {
 <div class="menuBoard"><section><h2>Trainer desk</h2>
 ${line("index", "My Pokédex", collected.size + " / 1,025", "index", "")}
 ${line("shop", "Card shop", "From 150 pts", "panel", "shop")}
-${line("trade", "Trade with CPU", "+10 pts¹", "offer", "trade")}
+${line("trade", "Trade with CPU", "−5 pts", "offer", "trade")}
 ${line("trade", "Trade with trainers", token ? peers.length + " online" : "Connect", "online", "trade")}
 ${line("lobby", "Online battles", token ? peers.length + " online" : "Connect", "online", "battle")}</section>
 <section><h2>Mini games</h2>
@@ -222,7 +228,7 @@ ${line("stat", "Stat duel", "+10 pts", "ask", "stat")}
 ${line("generation", "Generation quiz", "+10 pts", "ask", "generation")}
 ${line("paint", "Color Studio", "Free play", "panel", "paint")}
 </section></div>
-<p class="fine">¹ First three trades each day. Battle wins earn 25 points.</p>
+<p class="fine">Quiz +10 / −5 · Battle +25 / −10 · Tie 0 · Trade −5 · Pass on CPU offer −2. Points stop at zero.</p>
 ${!player.played && !player.wins ? `<section class="welcome"><h2>Your first pack</h2><p>You have ${collected.size} cards. Earn 150 points to open a Classic pack.</p>${btn("Start Type trial", "ask", "type")}</section>` : ""}
 ${player.history.length ? '<section class="recap"><h2>Trainer log</h2>' + player.history.map((t) => "<p>" + esc(t) + "</p>").join("") + "</section>" : ""}`;
 }
@@ -320,13 +326,14 @@ function foil(tier) {
 </svg><strong>${tier}</strong><small>01 / ARENA SERIES</small></div>`;
 }
 function shop() {
-  return `<div class="market"><h1>Card shop</h1><p>Each pack reveals one missing species. Every unowned species has the same chance.</p>
+  return `<div class="market"><h1>Card shop</h1><p>Classic gives 3 new cards. Premium gives 2 new cards. No duplicates.</p>
 <div class="shelf">${[150, 500]
     .map((price, i) => {
       const tier = i ? "Premium" : "Classic";
-      const full = collected.size === POKEMON.length;
-      return `<section><div class="displayCase ${i ? "dusk" : "dawn"}">${foil(tier)}</div><div class="caption"><h2>${tier}</h2>${btn("Buy · " + price + " pts", "buy", i, player.points < price || full)}</div>
-<small>${full ? "Collection complete" : price > player.points ? price - player.points + " more points needed" : "Ready to open"}</small></section>`;
+      const count = i ? 2 : 3;
+      const full = POKEMON.length - collected.size < count;
+      return `<section><div class="displayCase ${i ? "dusk" : "dawn"}">${foil(tier)}</div><div class="caption"><h2>${tier} · ${count} cards</h2>${btn("Buy · " + price + " pts", "buy", i, player.points < price || full)}</div>
+<small>${full ? (collected.size === POKEMON.length ? "Collection complete" : "Not enough missing cards for this pack") : price > player.points ? price - player.points + " more points needed" : "Ready to open"}</small></section>`;
     })
     .join("")}</div>
 <div class="direct"><div><h2>Pick your Classic</h2><p>Choose a species for 450 pts.</p></div>
@@ -378,13 +385,13 @@ function lobby() {
         receive = incoming ? v.id : v.want;
       return `<section class="notice"><strong>${incoming ? "From " + esc(v.from) : "Waiting for " + esc(v.to)}</strong>
 ${v.mode === "trade" ? `<div class="pair"><div>You give${portrait(give)}</div>${glyph("trade")}<div>You receive${portrait(receive)}</div></div>` : "Battle · " + STATS[v.stat] + " · " + esc(byId.get(v.id).name)}
-${incoming ? btn(v.mode === "trade" ? "Accept trade" : "Accept battle", "accept", v.key) : ""}${btn(incoming ? "Decline" : "Cancel", "dismiss", v.key)}</section>`;
+${incoming ? btn(v.mode === "trade" ? "Accept trade · −5 pts" : "Accept battle", "accept", v.key) : ""}${btn(incoming ? "Decline" : "Cancel", "dismiss", v.key)}</section>`;
     })
     .join("");
   return `<h2>${tradeMode ? "Trade with trainers" : "Online battles"}</h2>
 ${btn(tradeMode ? "Switch to battles" : "Trade with trainers", "online", tradeMode ? "battle" : "trade")}
 ${requests}
-${tradeMode ? "<p>Offer a Classic card they need for one missing from your Pokédex. Offers expire in 60 seconds. Only one outgoing offer at a time.</p>" : "<p>Choose your card for challenges and battle replies</p>"}
+${tradeMode ? "<p>Offer a Classic card they need for one missing from your Pokédex. Each trader pays up to 5 pts. Offers expire in 60 seconds. Only one outgoing offer at a time.</p>" : "<p>Win +25 · Lose −10 · Tie 0. Choose your card.</p>"}
 <div ${tradeMode && !invites.some((v) => v.mode === "battle" && v.to === player.name) ? "hidden" : ""}>${selector(player.cards, "mine")}</div>
 ${
   peers
@@ -433,13 +440,13 @@ function body() {
     case "cpu": {
       const c = player.cpu,
         battle = c.mode === "battle";
-      return `<div class="game-question"><h2>CPU ${c.mode}</h2>${portrait(c.id)}<p>${battle ? STATS[c.stat] + " · " + byId.get(c.id).stats[c.stat] + " base. Both roll +0 to 40." : "Exchange one Classic for this card. The swap is final."}</p>${selector(player.cards, "mine", !battle)}${btn(battle ? "Fight" : "Confirm trade", "cpu")}</div>`;
+      return `<div class="game-question"><h2>CPU ${c.mode}</h2>${portrait(c.id)}<p>${battle ? STATS[c.stat] + " · " + byId.get(c.id).stats[c.stat] + " base. Both roll +0 to 40. Win +25 · Lose −10 · Tie 0." : "Swap one Classic or back out to keep your card. Leaving without choosing saves this offer."}</p>${selector(player.cards, "mine", !battle)}${btn(battle ? "Fight" : "Confirm trade · −" + Math.min(player.points,5) + " pts", "cpu")}${battle ? "" : btn("Back out · −" + Math.min(player.points,2) + " pts", "backout")}</div>`;
     }
     case "sealed":
-      return `<div class="unseal"><h1>Pack ready</h1><button class="tear" data-cmd="unseal">${foil(player.cards[result.card])}<span>Tap to reveal</span></button><p>Already saved to My index</p></div>`;
+      return `<div class="unseal"><h1>${result.cards?.length || 1} cards ready</h1><button class="tear" data-cmd="unseal">${foil(player.cards[result.card])}<span>Tap to reveal</span></button><p>Already saved to My index</p></div>`;
     case "reward":
       return `<div class="game-question reveal">${result.x ? `<div class="pair">${portrait(result.x)}${portrait(result.y)}</div><h2>${STATS[result.stat]} · ${result.left} vs ${result.right}</h2>` : ""}<h3>${esc(player.history[0])}</h3>${[
-        result.card,
+        ...(result.cards || [result.card]),
         result.reward,
         result.otherReward,
       ]
