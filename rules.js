@@ -71,15 +71,10 @@ const Arena = (() => {
     [choices[0], choices[j]] = [choices[j], choices[0]];
     return { kind, id: p.id, correct, choices };
   }
-  function tradeBonus(s) {
-    const day = Math.floor(Date.now() / 86400000);
-    if (day !== s.day) {
-      s.day = day;
-      s.trades = 0;
-    }
-    const bonus = s.trades++ < 3 ? 10 : 0;
-    s.points += bonus;
-    return bonus;
+  function deduct(s, amount) {
+    const cost = Math.min(s.points, amount);
+    s.points -= cost;
+    return cost;
   }
   function duel(a, b, x, y, stat) {
     check(Number.isInteger(stat) && stat >= 0 && stat < 6);
@@ -94,6 +89,7 @@ const Arena = (() => {
     ]) {
       if (!s) continue;
       let message = diff > 0 ? "Victory +25" : diff === 0 ? "Tie" : "Defeat";
+      if (diff < 0) message += " −" + deduct(s, 10) + " pts";
       if (diff > 0) {
         s.points += 25;
         if (++s.wins % 5 === 0 && missing(s).length) {
@@ -122,7 +118,12 @@ const Arena = (() => {
         s.points += 10;
         s.correct++;
         s.best = Math.max(s.best, ++s.streak);
-      } else s.streak = 0;
+      } else {
+        s.streak = 0;
+        const cost = deduct(s, 5);
+        log(s, "Wrong answer −" + cost + " pts");
+        return { ...q, answer: m.answer, cost };
+      }
       return { ...q, answer: m.answer };
     }
     if (op === "checkin") {
@@ -147,15 +148,29 @@ const Arena = (() => {
     if (op === "buy") {
       const price = m.premium ? 500 : 150;
       check(s.points >= price, "Earn more points first");
-      const card = award(s, m.premium ? "Premium" : "Classic");
+      const tier = m.premium ? "Premium" : "Classic";
+      const count = m.premium ? 2 : 3;
+      check(missing(s).length >= count, "Too few missing cards for this pack");
+      const cards = Array.from({ length: count }, () => award(s, tier));
       s.points -= price;
-      log(s, "Opened " + species(card).name + " −" + price);
-      return { card };
+      log(s, tier + " · " + count + " cards −" + price + " pts");
+      return { card: cards[0], cards };
+    }
+    if (op === "backout") {
+      check(s.cpu?.mode === "trade", "No trade to decline");
+      delete s.cpu;
+      delete s.tradeOffer;
+      const cost = deduct(s, 2);
+      log(s, "Trade declined · kept your card −" + cost + " pts");
+      return { cost };
     }
     if (op === "offer") {
       check(m.mode === "battle" || m.mode === "trade");
-      if (m.mode === "trade" && s.cpu?.mode === "trade" && !s.cards[s.cpu.id])
+      if (s.cpu?.mode === "trade") s.tradeOffer = s.cpu;
+      if (m.mode === "trade" && s.tradeOffer && !s.cards[s.tradeOffer.id]) {
+        s.cpu = s.tradeOffer;
         return;
+      }
       s.cpu = {
         mode: m.mode,
         id: pick(m.mode === "battle" ? list : missing(s))?.id,
@@ -167,12 +182,16 @@ const Arena = (() => {
     check(Number.isInteger(id) && s.cards[id], "Select an owned card");
     const cpu = s.cpu;
     check(cpu && cpu.mode === op, "Get a new matchup");
-    delete s.cpu;
-    if (op === "battle") return duel(s, null, id, cpu.id, cpu.stat);
+    if (op === "battle") {
+      delete s.cpu;
+      return duel(s, null, id, cpu.id, cpu.stat);
+    }
     check(
       op === "trade" && s.cards[id] === "Classic" && !s.cards[cpu.id],
       "Trade Classic cards only",
     );
+    delete s.cpu;
+    delete s.tradeOffer;
     delete s.cards[id];
     s.cards[cpu.id] = "Classic";
     log(
@@ -181,8 +200,7 @@ const Arena = (() => {
         species(id).name +
         " for " +
         species(cpu.id).name +
-        " +" +
-        tradeBonus(s),
+        " −" + deduct(s, 5) + " pts",
     );
     return { card: cpu.id };
   }
@@ -213,8 +231,7 @@ const Arena = (() => {
           species(incoming).name +
           " for " +
           species(out).name +
-          " +" +
-          tradeBonus(s),
+          " −" + deduct(s, 5) + " pts",
       );
     }
     return { card: x };
