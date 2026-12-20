@@ -1,0 +1,73 @@
+name: Sign and publish Arena beta
+on:
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Verify unsigned build only, without signing or publishing
+        type: boolean
+        default: false
+permissions:
+  actions: read
+  contents: write
+concurrency: arena-sign-321-beta1
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main' && github.repository == 'mdbinyameen/pokefolio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_REPO: mdbinyameen/pokefolio
+      TAG: v3.2.1-beta.1
+      APK: PokeQuest-Arena-v3.2.1-beta.1.apk
+      REV: c02acb0edd4b60e509e82dc24f2d25cfe2de1c67
+    steps:
+      - name: Check tag, artifact integrity and Android tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/commits/$TAG --jq .sha)" = "$REV"
+          gh release view "$TAG" --json assets --jq '.assets[].name' > assets.txt
+          if grep -Fxq "$APK" assets.txt; then echo 'APK already published'; exit 1; fi
+          gh api repos/$GH_REPO/actions/artifacts/17388350912/zip > beta.zip
+          echo 'f0b018acf4aebbacaa2844ca9ac7bd2d062767bfc9fa48c95210d5c0561ae49d  beta.zip' | sha256sum -c -
+          test "$(unzip -Z1 beta.zip | grep -c -- '-unsigned.apk$')" = 1
+          unzip -p beta.zip '*-unsigned.apk' > unsigned.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$tools"
+          echo "$(dirname "$tools")" >> "$GITHUB_PATH"
+          "$(dirname "$tools")/aapt" dump badging unsigned.apk > badging.txt
+          grep '^package:' badging.txt
+          if grep -q '^application-debuggable' badging.txt; then exit 1; fi
+      - name: Sign with the existing Android key
+        if: inputs.check_only == false
+        env:
+          STORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${STORE_B64:?Missing ANDROID_KEYSTORE_BASE64}" "${STORE_PASS:?Missing ANDROID_KEYSTORE_PASSWORD}" "${KEY_ALIAS:?Missing ANDROID_KEY_ALIAS}"
+          if [ -z "$KEY_PASS" ]; then export KEY_PASS="$STORE_PASS"; fi
+          ks=$(mktemp "$RUNNER_TEMP/arena.XXXXXX")
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$STORE_B64" | base64 --decode > "$ks"
+          unset STORE_B64
+          apksigner sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$APK" unsigned.apk
+      - name: Verify signature and publish without replacing existing assets
+        if: inputs.check_only == false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apksigner verify --verbose --print-certs "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          test "$(gh api repos/$GH_REPO/commits/$TAG --jq .sha)" = "$REV"
+          gh release view "$TAG" --json body --jq .body > notes.md
+          sed -i 's/The APK and AAB are unsigned and require signing. No installable APK is attached./The attached beta APK is signed. The developer build contains the unsigned originals./' notes.md
+          gh release upload "$TAG" "$APK" "$APK.sha256"
+          gh release download "$TAG" --pattern "$APK" --dir verify
+          cmp "$APK" "verify/$APK"
+          gh release edit "$TAG" --notes-file notes.md
