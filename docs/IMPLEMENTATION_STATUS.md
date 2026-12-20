@@ -22,3 +22,11 @@ Color Studio includes a Pokédex reference, type palette, brush, fill, undo and 
 ## Trainer trading
 
 Trade with trainers opens the online exchange from home. Each trainer can choose eligible Classic cards, review incoming offers and decline or accept. Browser testing confirmed the received and given cards in both trainers’ Pokédex collections after acceptance.
+
+## Collector interface
+
+Added illustrated Classic and Premium packs, a separate reveal step, rarity frames, a trainer pass, mobile navigation, first-pack guidance and live trade selection previews. Prices and multiplayer rules are unchanged. Browser tests cover a 15-answer quiz run, purchase, reveal and persistence. The Android archive includes the updated client. Native compilation remains unverified.
+
+## Android 3.2.0
+
+Light and Dark are device preferences. Light uses ivory and vermilion. Dark uses charcoal and orange. The new trainer pass, shop and trade screens were checked in Chromium. Both palettes fit a 375 px viewport and the preference survives reload. The release workflow builds PokeQuest-Arena-v3.2.0.apk with the existing application ID and the PokéQuest Arena launcher label. Native compilation and publishing run on GitHub Actions.

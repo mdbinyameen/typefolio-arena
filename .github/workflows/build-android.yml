@@ -39,11 +39,11 @@ jobs:
         working-directory: typefolio-android
         run: gradle --no-daemon assembleDebug
       - name: Prepare APK
-        run: cp typefolio-android/app/build/outputs/apk/debug/app-debug.apk PokeQuest-Arena.apk
+        run: cp typefolio-android/app/build/outputs/apk/debug/app-debug.apk PokeQuest-Arena-v3.2.0.apk
       - uses: actions/upload-artifact@v4
         with:
           name: PokeQuest-Arena-APK
-          path: PokeQuest-Arena.apk
+          path: PokeQuest-Arena-v3.2.0.apk
           if-no-files-found: error
   release:
     needs: build
@@ -61,7 +61,7 @@ jobs:
           TAG: android-${{ github.run_number }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" PokeQuest-Arena.apk --clobber
+            gh release upload "$TAG" PokeQuest-Arena-v3.2.0.apk --clobber
           else
-            gh release create "$TAG" PokeQuest-Arena.apk --target "${{ github.sha }}" --title "PokeQuest-Arena Android build ${{ github.run_number }}" --notes "Unofficial Android debug APK. Install manually on Android. Browser version: https://mdbinyameen.github.io/pokefolio/" --latest
+            gh release create "$TAG" PokeQuest-Arena-v3.2.0.apk --target "${{ github.sha }}" --title "PokéQuest Arena 3.2.0 · Android build ${{ github.run_number }}" --notes "Unofficial debug APK with light and dark themes, trainer profiles, card packs and offline battles. Online play requires a configured server. Install manually on Android. Browser version: https://mdbinyameen.github.io/pokefolio/" --latest
           fi

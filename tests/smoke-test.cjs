@@ -45,6 +45,8 @@ const context = vm.createContext({
   clearTimeout() {},
   window: { scrollTo() {} },
   document: {
+    documentElement: element("root"),
+    querySelector: () => element("themeMeta"),
     getElementById: element,
     querySelectorAll: () => [],
     addEventListener() {},
@@ -66,6 +68,7 @@ for (const file of ["rules.js", "app.js", "arena.js"])
 (async () => {
   await vm.runInContext(
     `(async()=>{
+  get("theme").onclick();assert.equal(load("theme"),"dark");get("theme").onclick();assert.equal(load("theme"),"light")
   assert.equal(POKEMON.length,1025);assert.equal(new Set(POKEMON.map(p=>p.id)).size,1025);
   assert.ok(POKEMON.every((p,i)=>p.id===i+1&&p.name.length&&p.types.length&&p.types.every(t=>TYPES[t])&&p.stats.length===6&&p.stats.every(s=>Number.isInteger(s)&&s>=1&&s<=255)));
   assert.equal(byId.get(1).name,"Bulbasaur");assert.equal(byId.get(1025).name,"Pecharunt");assert.equal(total(byId.get(1)),318);
@@ -86,7 +89,7 @@ for (const file of ["rules.js", "app.js", "arena.js"])
   }
   assert.equal(player.points,30)
   for(let i=0;i<12;i++){await move({op:"ask",kind:"type"});await move({op:"answer",answer:player.quiz.correct})}
-  await move({op:"buy"});assert.match(get("main").innerHTML,/Added to My index/);assert.equal(player.points,0);assert.equal(collected.size,initial+1)
+  await move({op:"buy"});assert.equal(screen,"sealed");assert.match(get("main").innerHTML,/Tap to reveal/);screen="reward";renderPlay();assert.match(get("main").innerHTML,/Added to My index/);assert.equal(player.points,0);assert.equal(collected.size,initial+1)
   go(1,{reset:true});openProfile(1);assert.match(get("sheetContent").innerHTML,/Base stats/);
   await Promise.resolve();await Promise.resolve();
   console.log("PASS: all 1,025 entries, offline stats, navigation, search/filters, collection, favourites, type matchups, three quizzes and reward draw.");

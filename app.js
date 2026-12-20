@@ -126,6 +126,23 @@ function save(key, val) {
     localStorage.setItem("typefolio." + key, JSON.stringify(val));
   } catch {}
 }
+function applyTheme(dark) {
+  const theme = dark ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  const button = get("theme");
+  button.setAttribute("aria-pressed", String(dark));
+  button.title = dark ? "Use light theme" : "Use dark theme";
+  button.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${dark ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>' : '<path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/>'}</svg><span>${dark ? "Light" : "Dark"}</span>`;
+  document.querySelector('meta[name="theme-color"]').content = dark
+    ? "#1b1918"
+    : "#f6f1e6";
+}
+applyTheme(load("theme", "light") === "dark");
+get("theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  applyTheme(dark);
+  save("theme", dark ? "dark" : "light");
+};
 let collected = new Set(load("collected", []).filter((id) => byId.has(id))),
   favorites = new Set(load("favorites", []).filter((id) => byId.has(id)));
 let current = byId.has(load("current", 1)) ? load("current", 1) : 1,

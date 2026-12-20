@@ -1,5 +1,9 @@
 # PokéQuest Arena
 
+[Play in the browser](https://mdbinyameen.github.io/pokefolio/) · [Android downloads](https://github.com/mdbinyameen/pokefolio/releases/latest) · [Android Studio source](./PokeQuest-Arena-Android-Studio.zip)
+
+Use the sun or moon button in the header to switch between Light and Dark. The setting is saved on this device. The Android download is a debug build. Back up any progress you need before uninstalling an older version.
+
 Play quizzes, duel other trainers, and build a 1,025-card index. Start with three random Classic cards. Search by name or number to view any profile. Favourites are bookmarks. Only owned cards count toward completion.
 
 ## Play locally

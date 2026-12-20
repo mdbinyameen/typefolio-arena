@@ -143,7 +143,10 @@ async function move(m, key = token) {
     else if (m.op === "offer") screen = "cpu";
     else if (["invite", "dismiss"].includes(m.op)) screen = "lobby";
     else if (m.op === "join" || m.op === "sync") screen = "lobby";
+    else if (m.op === "buy") screen = "sealed";
     else screen = result ? "reward" : "";
+    if (["reward", "sealed", "quiz", "cpu"].includes(screen))
+      window.scrollTo(0, 0);
     renderPlay();
   } catch (e) {
     if (m.op === "sync" && token) {
@@ -189,6 +192,7 @@ function glyph(name) {
     stat: "M4 21V11h3v10zM11 21V3h3v18zM18 21V7h3v14z",
     generation: "M12 5q-5-3-10-1v15q5-2 10 1 5-3 10-1V4q-5-2-10 1v15",
     day: "M3 6h18v15H3zM7 3v5m10-5v5M3 11h18m-13 4 3 3 5-5",
+    profile: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0Z",
     next: "M9 5l7 7-7 7",
     coin: "M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v8",
   };
@@ -216,8 +220,10 @@ ${line("lobby", "Online battles", token ? peers.length + " online" : "Connect", 
 ${line("type", "Type trial", "+10 pts", "ask", "type")}
 ${line("stat", "Stat duel", "+10 pts", "ask", "stat")}
 ${line("generation", "Generation quiz", "+10 pts", "ask", "generation")}
-${line("paint", "Color Studio", "Free play", "panel", "paint")}</section></div>
+${line("paint", "Color Studio", "Free play", "panel", "paint")}
+</section></div>
 <p class="fine">¹ First three trades each day. Battle wins earn 25 points.</p>
+${!player.played && !player.wins ? `<section class="welcome"><h2>Your first pack</h2><p>You have ${collected.size} cards. Earn 150 points to open a Classic pack.</p>${btn("Start Type trial", "ask", "type")}</section>` : ""}
 ${player.history.length ? '<section class="recap"><h2>Trainer log</h2>' + player.history.map((t) => "<p>" + esc(t) + "</p>").join("") + "</section>" : ""}`;
 }
 // A fixed pixel grid keeps distant ridges, flags and foreground foliage aligned.
@@ -304,10 +310,47 @@ function terrain() {
     if (Math.abs(x - 330) > 58) block(x, y, 1 + random() * 2, 2, "#ffb459");
   }
 }
+function foil(tier) {
+  return `<div aria-hidden="true" class="foil ${tier === "Premium" ? "aurora" : "solar"}">
+<b>PokéQuest</b><svg viewBox="0 0 140 125" fill="none" stroke="currentColor">
+<circle cx="70" cy="63" r="48" stroke-width="1"/><circle cx="70" cy="63" r="43" stroke-dasharray="1 5" stroke-width="5"/>
+<path d="M1 75L44 50 70 2l16 44 53 4-44 27-25 46-18-46Z" fill="currentColor"/>
+<path d="M35 68L57 57 70 28l8 26 27 1-22 14-13 28-11-28Z" fill="#181529"/>
+<path d="M61 64l9-11 9 9-9 12Z" fill="currentColor"/>
+</svg><strong>${tier}</strong><small>01 / ARENA SERIES</small></div>`;
+}
 function shop() {
-  return `<h2>Card shop</h2><div class="pair">${[150, 500].map((cost, i) => `<div class="pack ${i ? "Premium" : ""}"><strong>?</strong><h2>Random ${i ? "Premium" : "Classic"}</h2>${btn("Buy · " + cost + " pts", "buy", i, player.points < cost || collected.size === POKEMON.length)}</div>`).join("")}</div>
-<p>One random species you don’t own. No duplicates.</p><h2>Choose a Classic · 450 pts</h2>
-<input class="input" type="search" id="specific" aria-label="Find a specific card" placeholder="Search by name or number"><div id="choices"></div>`;
+  return `<div class="market"><h1>Card shop</h1><p>Each pack reveals one missing species. Every unowned species has the same chance.</p>
+<div class="shelf">${[150, 500]
+    .map((price, i) => {
+      const tier = i ? "Premium" : "Classic";
+      const full = collected.size === POKEMON.length;
+      return `<section><div class="displayCase ${i ? "dusk" : "dawn"}">${foil(tier)}</div><div class="caption"><h2>${tier}</h2>${btn("Buy · " + price + " pts", "buy", i, player.points < price || full)}</div>
+<small>${full ? "Collection complete" : price > player.points ? price - player.points + " more points needed" : "Ready to open"}</small></section>`;
+    })
+    .join("")}</div>
+<div class="direct"><div><h2>Pick your Classic</h2><p>Choose a species for 450 pts.</p></div>
+<input class="input" type="search" id="specific" aria-label="Find a specific card" placeholder="Search by name or number"></div><div id="choices"></div>
+${btn("Earn points in Type trial", "ask", "type")}</div>`;
+}
+function trainerPass() {
+  const count = (tier) =>
+    Object.values(player.cards).filter((t) => t === tier).length;
+  return `<section class="pass"><div class="identity"><span>${esc(player.name[0].toUpperCase())}</span><div><h1>${esc(player.name)}</h1>${token ? "Online" : "Offline"} trainer</div></div>
+<dl>${[
+    ["Cards", collected.size],
+    ["Wins", player.wins],
+    ["Best streak", player.best],
+    ["Gold", count("Gold")],
+    ["Premium", count("Premium")],
+  ]
+    .map(([label, n]) => `<div><dt>${label}</dt><dd>${n}</dd></div>`)
+    .join("")}</dl></section>`;
+}
+function prize(id) {
+  const p = byId.get(id),
+    tier = player.cards[id];
+  return `<article class="prize ${tier}" style="--ink:${TYPES[p.types[0]][1]}"><header>${num(id)} <b>${tier}</b></header>${portrait(id)}${typeRow(p)}<footer>HP ${p.stats[0]} · ATK ${p.stats[1]} · DEF ${p.stats[2]}</footer></article><p>Added to My index</p>`;
 }
 function shopResults() {
   const q = get("specific").value.trim().toLowerCase().replace(/^#/, "");
@@ -377,7 +420,7 @@ function body() {
     case "lobby":
       return lobby() + btn("Go offline", "leave");
     case "profiles":
-      return `<h2>${tradeMode ? "Trade with trainers" : "Trainer profiles"}</h2>${tradeMode ? "<p>Choose an online trainer or join online to offer a trade.</p>" : ""}<p>Offline · saved here</p>${locals.map((p, i) => btn(p.name, "local", i)).join("")}<p>Online · access saved in this browser</p>${load(
+      return `${tradeMode ? "" : trainerPass()}<h2>${tradeMode ? "Trade with trainers" : "Trainer profiles"}</h2>${tradeMode ? "<p>Choose an online trainer or join online to offer a trade.</p>" : ""}<p>Offline · saved here</p>${locals.map((p, i) => btn(p.name, "local", i)).join("")}<p>Online · access saved in this browser</p>${load(
         "accounts",
         [],
       )
@@ -392,6 +435,8 @@ function body() {
         battle = c.mode === "battle";
       return `<div class="game-question"><h2>CPU ${c.mode}</h2>${portrait(c.id)}<p>${battle ? STATS[c.stat] + " · " + byId.get(c.id).stats[c.stat] + " base. Both roll +0 to 40." : "Exchange one Classic for this card. The swap is final."}</p>${selector(player.cards, "mine", !battle)}${btn(battle ? "Fight" : "Confirm trade", "cpu")}</div>`;
     }
+    case "sealed":
+      return `<div class="unseal"><h1>Pack ready</h1><button class="tear" data-cmd="unseal">${foil(player.cards[result.card])}<span>Tap to reveal</span></button><p>Already saved to My index</p></div>`;
     case "reward":
       return `<div class="game-question reveal">${result.x ? `<div class="pair">${portrait(result.x)}${portrait(result.y)}</div><h2>${STATS[result.stat]} · ${result.left} vs ${result.right}</h2>` : ""}<h3>${esc(player.history[0])}</h3>${[
         result.card,
@@ -399,11 +444,10 @@ function body() {
         result.otherReward,
       ]
         .filter((id) => player.cards[id])
-        .map(
-          (id) =>
-            `<div class="${player.cards[id]}">${portrait(id)}${player.cards[id]} · Added to My index</div>`,
-        )
-        .join("")}${btn("My index", "index")}</div>`;
+        .map(prize)
+        .join(
+          "",
+        )}${btn("My index", "index")}${btn("Card shop", "panel", "shop")}</div>`;
     case "paint":
       return studio();
     default:
@@ -421,13 +465,35 @@ function renderPlay() {
   const previous = get("specific")?.value || "";
   const focused = get("specific")?.matches?.(":focus");
   get("main").innerHTML =
-    `<div class="arena"><div class="row">${screen ? btn("‹ Arena", "panel") : btn(player.name + " ▾", "panel", "profiles")}<span id="presence">${disconnected ? "Reconnecting…" : token ? "● Online" : "Offline"}</span><b>${glyph("coin")} ${player.points} pts</b></div>${body()}</div>`;
+    `<div class="arena" data-view="${screen}"><div class="row">${screen ? btn("‹ Arena", "panel") : btn(player.name + " ▾", "panel", "profiles")}<span id="presence">${disconnected ? "Reconnecting…" : token ? "● Online" : "Offline"}</span><b>${glyph("coin")} ${player.points} pts</b></div>${body()}</div>`;
   for (const [id, value] of selections) {
     const select = get(id);
     if (select && [...select.options].some((o) => o.value === value))
       select.value = value;
   }
+  get("quick").innerHTML = [
+    ["battle", "Arena", ""],
+    ["index", "My index", "mine"],
+    ["shop", "Shop", "shop"],
+    ["profile", "Trainer", "profiles"],
+  ]
+    .map(
+      ([icon, label, to]) =>
+        `<button data-cmd="shortcut" data-val="${to}" ${screen === to ? 'aria-current="page"' : ""}>${glyph(icon)}${label}</button>`,
+    )
+    .join("");
   if (!screen) terrain();
+  if (screen === "sealed") get("main").querySelector?.(".tear")?.focus();
+  if (screen === "lobby")
+    for (const select of document.querySelectorAll(".notice select")) {
+      const preview = document.createElement("span");
+      preview.className = "offerPreview";
+      select.before(preview);
+      select.onchange = () => {
+        preview.innerHTML = picture(byId.get(+select.value), true);
+      };
+      select.onchange();
+    }
   if (screen === "shop") {
     get("specific").value = previous;
     if (focused) get("specific").focus();
@@ -446,6 +512,17 @@ document.addEventListener("click", async (e) => {
   if (!target) return;
   const { cmd, val } = target.dataset;
   const id = Number(get("mine")?.value);
+  if (cmd === "unseal" && screen === "sealed") {
+    screen = "reward";
+    renderPlay();
+    return;
+  }
+  if (cmd === "shortcut") {
+    tradeMode = false;
+    if (val === "mine") return route("mine");
+    if (page !== "play") route("play");
+    return panel(val);
+  }
   if (cmd === "online") {
     tradeMode = val === "trade";
     return panel(token ? "lobby" : "profiles");
