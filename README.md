@@ -1,8 +1,12 @@
 # PokéQuest Arena
 
-[Play in the browser](https://mdbinyameen.github.io/pokefolio/) · [Android downloads](https://github.com/mdbinyameen/pokefolio/releases/latest) · [Android Studio source](./PokeQuest-Arena-Android-Studio.zip)
+[Play in the browser](https://mdbinyameen.github.io/pokefolio/) · [Android Studio source](./PokeQuest-Arena-Android-Studio.zip)
 
-Use the sun or moon button in the header to switch between Light and Dark. The setting is saved on this device. The Android download is a debug build. Back up any progress you need before uninstalling an older version.
+Use the sun or moon button in the header to switch between Light and Dark. The setting is saved on this device. The glass controls adapt to both themes.
+
+**iPhone** — Open the browser link in Safari, tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add. This is a web app. There is no App Store or IPA release.
+
+**Android** — Use the browser link in Chrome and choose Add to Home screen. Keep Play Protect enabled. Older GitHub releases are debug builds. A block was reported and the cause is unconfirmed. Leave blocked APKs uninstalled. Local progress may be lost if you clear storage or uninstall.
 
 Play quizzes, duel other trainers, and build a 1,025-card index. Start with three random Classic cards. Search by name or number to view any profile. Favourites are bookmarks. Only owned cards count toward completion.
 
@@ -25,7 +29,9 @@ Offline profiles live in browser storage. Previous collections and favourites ca
 
 The Node service binds to loopback. Use an HTTPS reverse proxy and persistent SQLite storage (`DB`, default arena.sqlite, and `PORT`, default 8787). Run a single instance because pending invitations are in memory. For a separate static origin, set WEB_ORIGIN on the server and change endpoint in arena.js to the full HTTPS URL ending in /arena. GitHub Pages alone supports offline profiles only. Configure rate limits, account recovery and abuse controls before public release.
 
-Extract PokeQuest-Arena-Android-Studio.zip and open typefolio-android with JDK 17, Gradle 8.9 and Android SDK 35. The application ID remains unchanged. To update assets, extract first, edit the root web files, then run `sh package-android.sh`. GitHub Actions builds the debug APK.
+Extract PokeQuest-Arena-Android-Studio.zip and open typefolio-android with JDK 17, Gradle 8.9 and Android SDK 35. The application ID remains unchanged. To update assets, extract first, edit the root web files, then run `sh package-android.sh`. The archive is a base project. Copy the current root index.html, styles.css, app.js and arena.js into typefolio-android/app/src/main/assets before a local build, as CI does.
+
+[Android Actions](../../actions/workflows/build-android.yml) produces an unsigned release APK and AAB for developer signing only. Use the owner's release signing configuration for APK distribution or sign the bundle with the upload key for Play Console internal testing. Never commit a keystore or passwords. Signing does not guarantee Play Protect approval. A release signed with a different key cannot update a debug installation in place.
 
 ## Verification
 
