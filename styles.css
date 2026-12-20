@@ -2914,3 +2914,64 @@ body,
     font-size: clamp(17px, 5.4vw, 24px);
   }
 }
+
+/* Glass controls over a warm day or midnight arena. */
+:root {
+  --glass: rgba(255,253,249,.78);
+  --rim: rgba(255,255,255,.88);
+  --depth: 0 8px 26px #36234212, inset 0 1px var(--rim);
+  --glow: #ff936739;
+  --mist: #4ccabd32;
+}
+:root[data-theme="dark"] {
+  --glass: rgba(37,35,42,.82);
+  --rim: #ffffff25;
+  --depth: 0 10px 30px #0004, inset 0 1px var(--rim);
+  --glow: #f76c442b;
+  --mist: #2ea69829;
+}
+#main[data-page="play"] {
+  background: radial-gradient(ellipse at 10% 0%,var(--glow), transparent 55%),
+    radial-gradient(ellipse at 95% 65%,var(--mist),transparent 60%),var(--bg);
+}
+.topbar, #drawer, #lookup, #main[data-page="play"] + #quick,
+.menuBoard > section, .arena .game-question, .studioGrid section {
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(155%) blur(24px);
+  backdrop-filter: saturate(155%) blur(24px);
+  box-shadow: var(--depth);
+  border-color: var(--rim);
+}
+.menuBoard > section, .arena .game-question, .studioGrid section {
+  border: 1px solid var(--rim);
+  border-radius: 24px;
+  padding: 0 clamp(12px,2vw,24px) 10px;
+  min-width: 0;
+}
+.menuBoard { gap: 16px; }
+.entry { border-radius: 10px; }
+#find, #theme, #games, .daily button, .arena .chip {
+  border-radius: 999px;
+  box-shadow: var(--depth);
+}
+#find, #theme { background: var(--glass); border-color: var(--rim); }
+.daily { border-radius: 20px; box-shadow: var(--depth); }
+#drawer { border-radius: 0 26px 26px 0; }
+#lookup { border-radius: 24px; }
+dialog::backdrop { background: #10162855; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+@media (max-width: 740px) {
+  #main[data-page="play"] + #quick {
+    inset: auto max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+    border: 1px solid var(--rim);
+    border-radius: 28px;
+    padding: 4px;
+  }
+  #quick button { border-radius: 23px; }
+  #quick [aria-current] { background: var(--surface); box-shadow: var(--depth); }
+  input.input, .direct input { font-size: 16px; }
+  #main[data-page="play"] { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme="dark"] { --glass: var(--surface); }
+  dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
