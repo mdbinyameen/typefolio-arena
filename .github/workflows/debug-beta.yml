@@ -1,0 +1,84 @@
+name: Publish Arena debug beta
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: arena-sign-321-beta1
+env:
+  TAG: v3.2.1-beta.1
+  APK: PokeQuest-Arena-v3.2.1-beta.1-debug.apk
+  REV: c02acb0edd4b60e509e82dc24f2d25cfe2de1c67
+  GH_REPO: mdbinyameen/pokefolio
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'mdbinyameen/pokefolio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c02acb0edd4b60e509e82dc24f2d25cfe2de1c67
+          persist-credentials: false
+      - name: Extract Android project
+        run: unzip -q PokeQuest-Arena-Android-Studio.zip
+      - name: Run offline app checks
+        run: node typefolio-android/tests/smoke-test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Sync the published interface and check the app
+        run: |
+          sh package-android.sh
+      - name: Build with Android automatic debug signing
+        working-directory: typefolio-android
+        run: gradle --no-daemon assembleDebug
+      - name: Verify APK signature and debug flag
+        run: |
+          set -euo pipefail
+          cp typefolio-android/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$APK"
+          "$tools/aapt" dump badging "$APK" > badging.txt
+          grep '^package:' badging.txt
+          grep '^application-debuggable' badging.txt
+          sha256sum "$APK" | tee "$APK.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-beta
+          path: PokeQuest-Arena-*-debug.apk*
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: debug-beta
+      - name: Attach to the matching prerelease and verify download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/commits/$TAG --jq .sha)" = "$REV"
+          test "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" = true
+          sha256sum -c "$APK.sha256"
+          gh release view "$TAG" --json body --jq .body > notes.md
+          sed -i 's/The APK and AAB are unsigned and require signing. No installable APK is attached./The release APK and AAB in Actions are unsigned. The attached debug APK is automatically signed for testing only./' notes.md
+          printf '\n**Android test build** — Download \x60%s\x60 below. A different signing key can prevent in-place updates. Uninstalling can erase local progress. This build has no Play Protect clearance.\n' "$APK" >> notes.md
+          gh release upload "$TAG" "$APK" "$APK.sha256"
+          gh release download "$TAG" --pattern "$APK" --dir verify
+          cmp "$APK" "verify/$APK"
+          gh release edit "$TAG" --notes-file notes.md
