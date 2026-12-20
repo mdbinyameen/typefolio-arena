@@ -1,27 +1,28 @@
-# Pokéfolio
+# PokéQuest Arena
 
-An unofficial Pokémon reference card deck for Android and the web with a vertical swipe experience, search, favourites, a collection, and trivia games.
+Play quizzes, duel other trainers, and build a 1,025-card index. Start with three random Classic cards. Search by name or number to view any profile. Favourites are bookmarks. Only owned cards count toward completion.
 
-- **[Play in your browser](https://mdbinyameen.github.io/pokefolio/)**
-- **[Latest Android APK](https://github.com/mdbinyameen/pokefolio/releases/latest)** (available after the Android build succeeds)
-- **[Download Android Studio source project](./Typefolio-Android-Studio.zip)**
+## Play locally
 
-## Browsing
+Run `node server.cjs` with Node 24 or newer and open http://127.0.0.1:8787 in two different browser profiles. In each, select Online arena, enter a different trainer name and choose Join online. Select cards and send an invitation. The other trainer accepts in Online arena. Invitations expire after one minute. Presence refreshes every five seconds and expires after 18 seconds of inactivity.
 
-Swipe up or down to change cards. Swipe from the left for My index, Favourites, Full index and Games. Swipe from the right for the profile. On wider screens (600 CSS pixels and above) the profile stays open beside the card. The top bar provides search and games.
+Offline profiles live in browser storage. Previous collections and favourites carry into Rookie. Online profiles use device tokens saved in the same browser, with no password recovery or cross-device login. Everyone sharing that browser can switch profiles. Clearing storage removes access. Use Switch trainer to return to a local profile. Progress stays separate. The web shell caches after first load on localhost or HTTPS. Artwork and expanded profiles need network access.
 
-## Features
+## Rewards
 
-* All 1,025 base species through Generation 9 with offline numbers, names, types, base stats and matchups.
-* Swipe through cards, search and filter the National index.
-* Expanded abilities, forms, moves and evolutions via PokéAPI online.
-* Local collection, favourites, Type Trial, Stat Duel, Generation Quiz and Mystery Draw rewards.
+- Earn 10 points per correct answer. A Classic pack costs 150 and Premium costs 500. Each reveals a random missing species. Points have no cash value.
+- The higher base stat plus a random roll from 0 to 40 wins 25 points. Every fifth win grants a random Gold card and every tenth grants Premium instead, while species remain.
+- Only Classic cards can be traded. The first three daily trades earn 10 points each, resetting at midnight UTC.
+- Color studio includes a numbered moth puzzle and a freehand mode for your own PNG or JPEG. Images stay on the device. Leaving the studio clears the drawing.
 
-## Android
-Download the APK from Releases on an Android phone. Android may prompt for permission to install apps from the browser. This is a debug build, not a Google Play release. Upgrades between CI builds may require uninstalling the prior version, which erases local progress.
+## Hosting and Android
 
-The browser app is self-contained in `index.html`. Extract the Android source ZIP and open the `typefolio-android` directory in Android Studio. GitHub Actions uses JDK 17, Gradle 8.9, Android SDK 35, and Android Gradle Plugin 8.7.3.
+The Node service binds to loopback. Use an HTTPS reverse proxy and persistent SQLite storage (`DB`, default arena.sqlite, and `PORT`, default 8787). Run a single instance because pending invitations are in memory. For a separate static origin, set WEB_ORIGIN on the server and change endpoint in arena.js to the full HTTPS URL ending in /arena. GitHub Pages alone supports offline profiles only. Configure rate limits, account recovery and abuse controls before public release.
 
-## Data and affiliation
+Extract PokeQuest-Arena-Android-Studio.zip and open typefolio-android with JDK 17, Gradle 8.9 and Android SDK 35. The application ID remains unchanged. To update assets, extract first, edit the root web files, then run `sh package-android.sh`. GitHub Actions builds the debug APK.
 
-Offline facts: [Pokémon Database](https://pokemondb.net/pokedex/all). Expanded profiles: [PokéAPI](https://pokeapi.co/). Typefolio is an unofficial fan reference project, not affiliated with Nintendo, Game Freak, The Pokémon Company or Inshorts. All third-party Pokémon marks belong to their owners. Reference images load online from the PokéAPI sprites repository. Progress is stored locally; no ads, accounts or purchases.
+## Verification
+
+Run `node tests/smoke-test.cjs .`, `node tests/rules.cjs`, `pytest` and `ruff check .`.
+
+Unofficial fan project. Pokémon and related marks belong to their owners. Offline facts from [Pokémon Database](https://pokemondb.net/pokedex/all). Expanded profiles and remote reference artwork from [PokéAPI](https://pokeapi.co/).

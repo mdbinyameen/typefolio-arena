@@ -1,0 +1,14 @@
+# PokéQuest Arena · Game expansion
+
+The web client and Android source share the same game rules, live lookup, profile themes, illustrated quizzes, points shop, CPU play and Color studio. The Node and SQLite service manages online trainer presence, invitations, exchanges, scoring and collection updates.
+
+## Checks
+
+- Web and packaged Android JavaScript smoke tests cover 1,025 entries, deck navigation, favourites, live lookup, filters, matchups, quizzes and pack reveals.
+- Node rules tests cover trade limits, Gold and Premium awards and point spending.
+- Two pytest integration tests exercise the HTTP service. Ruff checks Python sources.
+- Chromium checks covered mobile search, profile color, quiz and CPU battle, plus two simultaneous trainers, battle acceptance and reconnect. Remote artwork was not checked.
+
+## Release readiness
+
+Ready for local review. The Android SDK and Gradle were unavailable. No APK, public server deployment, GitHub publication or payment processing was performed. Online access is browser-bound and collections are separate from offline saves. See README for hosting and account limitations.
