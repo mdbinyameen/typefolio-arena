@@ -18,3 +18,7 @@ Ready for local review. The Android SDK and Gradle were unavailable. No APK, pub
 The new pixel landscape and game menu ship with a local Barlow Condensed font. The shared game engine supports a 5-point daily check-in and 450-point direct Classic purchases alongside the 150 and 500 point random draws.
 
 Color Studio includes a Pokédex reference, type palette, brush, fill, undo and outline extraction for user uploads. The reference is separate from the drawing canvas. Browser checks used local assets with external artwork requests disabled.
+
+## Trainer trading
+
+Trade with trainers opens the online exchange from home. Each trainer can choose eligible Classic cards, review incoming offers and decline or accept. Browser testing confirmed the received and given cards in both trainers’ Pokédex collections after acceptance.

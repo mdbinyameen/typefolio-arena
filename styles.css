@@ -2296,3 +2296,19 @@ body {
     font-size: 12px;
   }
 }
+.arena .notice {
+  margin: 15px 0;
+  color: #e5ebfc;
+}
+.arena .notice .pair > label {
+  width: 48%;
+}
+.arena .notice .select {
+  width: 100%;
+}
+.arena .notice .pair > div {
+  width: 44%;
+}
+.arena .notice .portrait {
+  height: 130px;
+}

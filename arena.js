@@ -4,6 +4,7 @@ const locals = load("profiles", []);
 if (!locals.length) locals.push(Arena.create("Rookie", [...collected]));
 let localIndex = load("active", 0),
   player = locals[localIndex] || locals[0];
+let tradeMode = false;
 let token = "",
   peers = [],
   invites = [],
@@ -111,7 +112,7 @@ async function move(m, key = token) {
           (v) => v.to === player.name && !invites.some((i) => i.key === v.key),
         )
       )
-        toast("New invitation · Open Online arena");
+        toast("New invitation · Open online battles or trades");
       player = data.s;
       token = data.token;
       peers = data.peers;
@@ -209,7 +210,8 @@ function hub() {
 ${line("index", "My Pokédex", collected.size + " / 1,025", "index", "")}
 ${line("shop", "Card shop", "From 150 pts", "panel", "shop")}
 ${line("trade", "Trade with CPU", "+10 pts¹", "offer", "trade")}
-${line("lobby", "Online arena", token ? peers.length + " online" : "Connect", "panel", token ? "lobby" : "profiles")}</section>
+${line("trade", "Trade with trainers", token ? peers.length + " online" : "Connect", "online", "trade")}
+${line("lobby", "Online battles", token ? peers.length + " online" : "Connect", "online", "battle")}</section>
 <section><h2>Mini games</h2>
 ${line("type", "Type trial", "+10 pts", "ask", "type")}
 ${line("stat", "Stat duel", "+10 pts", "ask", "stat")}
@@ -320,8 +322,53 @@ function shopResults() {
       )
       .join("") || "<p>No matching cards</p>";
 }
+
 function lobby() {
-  return `<h2>Online arena</h2>${invites.map((v) => `<div class="notice">${esc(v.from)} → ${esc(v.to)} · ${v.mode === "trade" ? esc(byId.get(v.id).name) + " for " + esc(byId.get(v.want).name) : "Battle · " + STATS[v.stat] + " · " + esc(byId.get(v.id).name)} ${v.to === player.name ? btn("Accept", "accept", v.key) : ""}${btn("Cancel", "dismiss", v.key)}</div>`).join("")}<p>Your card for challenges and battle replies</p>${selector(player.cards, "mine")}<p>Trades require two unique Classic cards. Both trainers must agree.</p>${peers.map((p) => `<section class="notice"><h3>● ${esc(p.name)}</h3>${selector(p.cards, "want" + p.name, true)}${btn("Offer trade", "trade", p.name)}${btn("Challenge", "battle", p.name)}</section>`).join("") || "Waiting for another trainer…"}`;
+  const unique = (a, b) =>
+    Object.fromEntries(
+      Object.entries(a).filter(([id, tier]) => tier === "Classic" && !b[id]),
+    );
+  const requests = invites
+    .map((v) => {
+      const incoming = v.to === player.name;
+      const give = incoming ? v.want : v.id,
+        receive = incoming ? v.id : v.want;
+      return `<section class="notice"><strong>${incoming ? "From " + esc(v.from) : "Waiting for " + esc(v.to)}</strong>
+${v.mode === "trade" ? `<div class="pair"><div>You give${portrait(give)}</div>${glyph("trade")}<div>You receive${portrait(receive)}</div></div>` : "Battle · " + STATS[v.stat] + " · " + esc(byId.get(v.id).name)}
+${incoming ? btn(v.mode === "trade" ? "Accept trade" : "Accept battle", "accept", v.key) : ""}${btn(incoming ? "Decline" : "Cancel", "dismiss", v.key)}</section>`;
+    })
+    .join("");
+  return `<h2>${tradeMode ? "Trade with trainers" : "Online battles"}</h2>
+${btn(tradeMode ? "Switch to battles" : "Trade with trainers", "online", tradeMode ? "battle" : "trade")}
+${requests}
+${tradeMode ? "<p>Offer a Classic card they need for one missing from your Pokédex. Offers expire in 60 seconds. Only one outgoing offer at a time.</p>" : "<p>Choose your card for challenges and battle replies</p>"}
+<div ${tradeMode && !invites.some((v) => v.mode === "battle" && v.to === player.name) ? "hidden" : ""}>${selector(player.cards, "mine")}</div>
+${
+  peers
+    .map((p) => {
+      const mine = unique(player.cards, p.cards),
+        theirs = unique(p.cards, player.cards);
+      return `<section class="notice"><h3>● ${esc(p.name)}</h3>${
+        tradeMode
+          ? Object.keys(mine).length && Object.keys(theirs).length
+            ? `<div class="pair"><label>You give${selector(mine, "give" + p.name)}</label><label>You receive${selector(theirs, "want" + p.name)}</label></div>${btn(
+                "Offer trade",
+                "trade",
+                p.name,
+                invites.some((v) => v.from === player.name),
+              )}`
+            : "No eligible Classic cards to exchange."
+          : btn(
+              "Challenge",
+              "battle",
+              p.name,
+              invites.some((v) => v.from === player.name),
+            )
+      }</section>`;
+    })
+    .join("") || "<p>Waiting for another trainer to join this server…</p>"
+}
+${player.history.length ? "<p>Latest · " + esc(player.history[0]) + "</p>" : ""}`;
 }
 function body() {
   switch (screen) {
@@ -330,7 +377,7 @@ function body() {
     case "lobby":
       return lobby() + btn("Go offline", "leave");
     case "profiles":
-      return `<h2>Trainer profiles</h2><p>Offline · saved here</p>${locals.map((p, i) => btn(p.name, "local", i)).join("")}<p>Online · access saved in this browser</p>${load(
+      return `<h2>${tradeMode ? "Trade with trainers" : "Trainer profiles"}</h2>${tradeMode ? "<p>Choose an online trainer or join online to offer a trade.</p>" : ""}<p>Offline · saved here</p>${locals.map((p, i) => btn(p.name, "local", i)).join("")}<p>Online · access saved in this browser</p>${load(
         "accounts",
         [],
       )
@@ -364,10 +411,22 @@ function body() {
   }
 }
 function renderPlay() {
+  const selections =
+    screen === "lobby"
+      ? Array.from(document.querySelectorAll(".arena select"), (el) => [
+          el.id,
+          el.value,
+        ])
+      : [];
   const previous = get("specific")?.value || "";
   const focused = get("specific")?.matches?.(":focus");
   get("main").innerHTML =
     `<div class="arena"><div class="row">${screen ? btn("‹ Arena", "panel") : btn(player.name + " ▾", "panel", "profiles")}<span id="presence">${disconnected ? "Reconnecting…" : token ? "● Online" : "Offline"}</span><b>${glyph("coin")} ${player.points} pts</b></div>${body()}</div>`;
+  for (const [id, value] of selections) {
+    const select = get(id);
+    if (select && [...select.options].some((o) => o.value === value))
+      select.value = value;
+  }
   if (!screen) terrain();
   if (screen === "shop") {
     get("specific").value = previous;
@@ -387,7 +446,14 @@ document.addEventListener("click", async (e) => {
   if (!target) return;
   const { cmd, val } = target.dataset;
   const id = Number(get("mine")?.value);
-  if (cmd === "panel") return panel(val);
+  if (cmd === "online") {
+    tradeMode = val === "trade";
+    return panel(token ? "lobby" : "profiles");
+  }
+  if (cmd === "panel") {
+    if (val === "profiles") tradeMode = false;
+    return panel(val);
+  }
   if (cmd === "index") return route("mine");
   if (busy) return;
   if (cmd === "leave") return move({ op: "leave" });
@@ -416,9 +482,9 @@ document.addEventListener("click", async (e) => {
     return move({
       op: "invite",
       mode: cmd,
-      id,
+      id: cmd === "trade" ? Number(get("give" + val).value) : id,
       to: val,
-      want: Number(get("want" + val).value),
+      want: cmd === "trade" ? Number(get("want" + val).value) : undefined,
     });
   if (["dismiss", "accept"].includes(cmd))
     return move({

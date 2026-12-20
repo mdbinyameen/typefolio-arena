@@ -4,7 +4,7 @@ Play quizzes, duel other trainers, and build a 1,025-card index. Start with thre
 
 ## Play locally
 
-Run `node server.cjs` with Node 24 or newer and open http://127.0.0.1:8787 in two different browser profiles. In each, select Online arena, enter a different trainer name and choose Join online. Select cards and send an invitation. The other trainer accepts in Online arena. Invitations expire after one minute. Presence refreshes every five seconds and expires after 18 seconds of inactivity.
+Run `node server.cjs` with Node 24 or newer and open http://127.0.0.1:8787 in two different browser profiles. In each, select Trade with trainers, enter a different trainer name and choose Join online. Select cards and send an invitation. The other trainer accepts in Trade with trainers or Online battles. Invitations expire after one minute. Presence refreshes every five seconds and expires after 18 seconds of inactivity.
 
 Offline profiles live in browser storage. Previous collections and favourites carry into Rookie. Online profiles use device tokens saved in the same browser, with no password recovery or cross-device login. Everyone sharing that browser can switch profiles. Clearing storage removes access. Use Switch trainer to return to a local profile. Progress stays separate. The web shell caches after first load on localhost or HTTPS. Artwork and expanded profiles need network access.
 
