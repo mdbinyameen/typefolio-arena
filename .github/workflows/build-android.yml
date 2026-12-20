@@ -1,0 +1,62 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Typefolio-Android-Studio.zip'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: typefolio-android-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Android project
+        run: unzip -q Typefolio-Android-Studio.zip
+      - name: Run offline app checks
+        run: node typefolio-android/tests/smoke-test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build debug APK
+        working-directory: typefolio-android
+        run: gradle --no-daemon assembleDebug
+      - name: Prepare APK
+        run: cp typefolio-android/app/build/outputs/apk/debug/app-debug.apk Typefolio.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Typefolio-APK
+          path: Typefolio.apk
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Typefolio-APK
+      - name: Publish Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: android-${{ github.run_number }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Typefolio.apk --clobber
+          else
+            gh release create "$TAG" Typefolio.apk --target "${{ github.sha }}" --title "Typefolio Android build ${{ github.run_number }}" --notes "Unofficial Android debug APK. Install manually on Android. Browser version: https://mdbinyameen.github.io/typefolio/" --latest
+          fi
