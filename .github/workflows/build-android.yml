@@ -1,10 +1,14 @@
-name: Build Android APK
+name: Build Android release candidates
 on:
   push:
     branches: [main]
     paths:
       - 'PokeQuest-Arena-Android-Studio.zip'
       - '.github/workflows/build-android.yml'
+      - 'index.html'
+      - 'styles.css'
+      - 'app.js'
+      - 'arena.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,33 +39,17 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Install Android platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Build debug APK
+      - name: Sync the published interface and check the app
+        run: |
+          cp index.html styles.css app.js arena.js typefolio-android/app/src/main/assets/
+          node typefolio-android/tests/smoke-test.cjs
+      - name: Build unsigned release APK and Play bundle
         working-directory: typefolio-android
-        run: gradle --no-daemon assembleDebug
-      - name: Prepare APK
-        run: cp typefolio-android/app/build/outputs/apk/debug/app-debug.apk PokeQuest-Arena-v3.2.0.apk
+        run: gradle --no-daemon assembleRelease bundleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: PokeQuest-Arena-APK
-          path: PokeQuest-Arena-v3.2.0.apk
+          name: Arena-unsigned-for-signing
+          path: |
+            typefolio-android/app/build/outputs/apk/release/*unsigned.apk
+            typefolio-android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: PokeQuest-Arena-APK
-      - name: Publish Android release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: android-${{ github.run_number }}
-        run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" PokeQuest-Arena-v3.2.0.apk --clobber
-          else
-            gh release create "$TAG" PokeQuest-Arena-v3.2.0.apk --target "${{ github.sha }}" --title "PokéQuest Arena 3.2.0 · Android build ${{ github.run_number }}" --notes "Unofficial debug APK with light and dark themes, trainer profiles, card packs and offline battles. Online play requires a configured server. Install manually on Android. Browser version: https://mdbinyameen.github.io/pokefolio/" --latest
-          fi
