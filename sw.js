@@ -1,4 +1,4 @@
-const CACHE = "typefolio-v9";
+const CACHE = "typefolio-v10";
 const FILES = [
   "./",
   "./index.html",
