@@ -1120,7 +1120,7 @@ dialog::backdrop {
   --line: #394e69;
   --muted: #b5c6dc;
   --accent: #ffda5e;
-  --bar: 68px;
+  --bar: calc(68px + var(--safe-top));
   --left: 50vw;
 }
 body {
@@ -1569,7 +1569,7 @@ body {
 }
 @media (max-width: 599px) {
   :root {
-    --bar: 60px;
+    --bar: calc(64px + var(--safe-top));
   }
   .field {
     height: calc(100dvh - var(--bar));
@@ -1681,22 +1681,6 @@ body {
 #sheet .sheet-kicker,
 #sheet a {
   color: var(--light);
-}
-#lookup {
-  margin: 9vh auto;
-  width: min(94vw, 520px);
-  border: 1px solid #ffffff36;
-  border-radius: 22px;
-  background: #142438;
-  color: white;
-}
-#lookup::backdrop {
-  background: #050816ad;
-  backdrop-filter: blur(6px);
-}
-#lookup form button {
-  float: right;
-  font-size: 28px;
 }
 #suggest button {
   display: flex;
@@ -2826,7 +2810,6 @@ body,
   color: #543712;
 }
 #drawer,
-#lookup,
 .arena .game-question,
 .arena .answer:not(.wrong, .correct),
 .arena .select,
@@ -2934,7 +2917,7 @@ body,
   background: radial-gradient(ellipse at 10% 0%,var(--glow), transparent 55%),
     radial-gradient(ellipse at 95% 65%,var(--mist),transparent 60%),var(--bg);
 }
-.topbar, #drawer, #lookup, #main[data-page="play"] + #quick,
+.topbar, #drawer, #main[data-page="play"] + #quick,
 .menuBoard > section, .arena .game-question, .studioGrid section {
   background: var(--glass);
   -webkit-backdrop-filter: saturate(155%) blur(24px);
@@ -2957,7 +2940,7 @@ body,
 #find, #theme { background: var(--glass); border-color: var(--rim); }
 .daily { border-radius: 20px; box-shadow: var(--depth); }
 #drawer { border-radius: 0 26px 26px 0; }
-#lookup { border-radius: 24px; }
+
 dialog::backdrop { background: #10162855; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 @media (max-width: 740px) {
   #main[data-page="play"] + #quick {
@@ -2975,3 +2958,30 @@ dialog::backdrop { background: #10162855; -webkit-backdrop-filter: blur(5px); ba
   :root, :root[data-theme="dark"] { --glass: var(--surface); }
   dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* Keep interactive controls below system UI and the search field in flow. */
+.topbar {
+  padding-block: calc(8px + var(--safe-top)) 8px;
+  padding-left: max(10px, env(safe-area-inset-left), calc((100vw - 1060px)/2));
+  padding-right: max(10px, env(safe-area-inset-right), calc((100vw - 1060px)/2));
+  z-index: 8;
+}
+.topbar button, #theme, #menu { min-width: 44px; min-height: 44px; touch-action: manipulation; }
+#menu { justify-content: center; align-content: center; }
+.topbar .word { white-space: nowrap; }
+#find { flex: 1 1 340px; min-width: 0; max-width: 440px; padding: 0; height: 44px; }
+#lookup { width: 100%; min-width: 0; position: relative; }
+#term { display: block; width: 100%; height: 44px; padding: 0 14px; font-size: 16px; border-radius: 24px; background: transparent; border: 0; color: var(--fg); }
+#term::placeholder { color: var(--muted); opacity: 1; }
+#suggest:empty { display: none; }
+#suggest { position: absolute; top: calc(100% + 6px); right: 0; width: max(100%, 280px); background: var(--surface); color: var(--fg); box-shadow: var(--depth); border-radius: 18px; padding: 8px 12px; max-height: min(50dvh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+#suggest button { min-height: 48px; text-align: left; gap: 10px; }
+@media (max-width: 740px) {
+  #find { flex-basis: 140px; }
+  #lookup { position: static; }
+  #suggest { inset: 100% 10px auto; width: auto; }
+  .topbar:focus-within:has(#term:focus) .word { display: none; }
+  .topbar .word em { display: none; }
+  #term { padding-inline: 10px; }
+}
+@media (max-width: 340px) { .topbar .word { display: none; } }
