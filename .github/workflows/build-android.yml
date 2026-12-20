@@ -9,6 +9,10 @@ on:
       - 'styles.css'
       - 'app.js'
       - 'arena.js'
+      - 'icon-*.png'
+      - 'package-android.sh'
+      - 'manifest.webmanifest'
+      - 'sw.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,8 +45,7 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Sync the published interface and check the app
         run: |
-          cp index.html styles.css app.js arena.js typefolio-android/app/src/main/assets/
-          node typefolio-android/tests/smoke-test.cjs
+          sh package-android.sh
       - name: Build unsigned release APK and Play bundle
         working-directory: typefolio-android
         run: gradle --no-daemon assembleRelease bundleRelease
@@ -50,6 +53,7 @@ jobs:
         with:
           name: Arena-unsigned-for-signing
           path: |
+            PokeQuest-Arena-Android-Studio.zip
             typefolio-android/app/build/outputs/apk/release/*unsigned.apk
             typefolio-android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
