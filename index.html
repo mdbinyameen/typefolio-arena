@@ -38,7 +38,12 @@
       <header class="topbar">
         <button id="menu" aria-label="Open menu"><i></i><i></i><i></i></button>
         <button id="home" class="word">PokéQuest <em>Arena</em></button>
-        <button id="find"><b>⌕</b> Search<span> Pokémon or #</span></button>
+        <div id="find" role="search">
+          <div id="lookup">
+            <input id="term" type="search" placeholder="Search" aria-label="Find a card" aria-controls="suggest" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
+            <div id="suggest" aria-live="polite"></div>
+          </div>
+        </div>
         <button id="theme" aria-label="Dark theme" aria-pressed="false"></button
         ><button id="games">Arena</button>
         <button hidden id="random"></button>
@@ -71,16 +76,5 @@
     </dialog>
     <div id="toast" role="status" aria-live="polite"></div>
     <noscript>This app requires JavaScript.</noscript>
-    <dialog id="lookup">
-      <form method="dialog"><button aria-label="Close search">×</button></form>
-      <input
-        class="input"
-        type="search"
-        id="term"
-        placeholder="Name or #025"
-        aria-label="Find a card"
-      />
-      <div id="suggest"></div>
-    </dialog>
   </body>
 </html>
