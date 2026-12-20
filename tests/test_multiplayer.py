@@ -80,3 +80,13 @@ def test_quiz_and_validation(api):
         api("buy", token, points=500)
     with pytest.raises(HTTPError):
         api("sync", "invalid")
+
+
+def test_daily_and_shop(api):
+    token = api("join", name="Shopper")["token"]
+    assert api("checkin", token)["s"]["points"] == 5
+    with pytest.raises(HTTPError):
+        api("checkin", token, daily=0)
+    with pytest.raises(HTTPError):
+        api("choose", token, id=25, points=999)
+    assert api("sync", token)["s"]["points"] == 5

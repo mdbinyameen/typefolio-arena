@@ -1,8 +1,9 @@
-const CACHE = "typefolio-v3";
+const CACHE = "typefolio-v4";
 const FILES = [
   "./",
   "./index.html",
   "./styles.css",
+  "./league.woff2",
   "./app.js",
   "./rules.js",
   "./arena.js",

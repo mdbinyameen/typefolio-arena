@@ -28,3 +28,21 @@ assert.throws(() => resolve(a, b, { id: card, mode: "trade" }, 3));
 console.log(
   "PASS: trade limits, replay rejection, battle milestones, premium pack",
 );
+const buyer = create("Buyer", [1, 2, 3]);
+play(buyer, { op: "checkin" });
+assert.equal(buyer.points, 5);
+assert.throws(() => play(buyer, { op: "checkin" }));
+buyer.daily--;
+play(buyer, { op: "checkin" });
+assert.equal(buyer.points, 10);
+assert.throws(() => play(buyer, { op: "choose", id: 25 }));
+buyer.points = 900;
+for (const id of [0, -1, 1, "25", 1026])
+  assert.throws(() => play(buyer, { op: "choose", id }));
+assert.equal(play(buyer, { op: "choose", id: 25 }).card, 25);
+assert.equal(buyer.cards[25], "Classic");
+assert.throws(() => play(buyer, { op: "choose", id: 25 }));
+assert.equal(buyer.points, 450);
+console.log(
+  "PASS: daily reset, duplicate and price protections, targeted purchase",
+);

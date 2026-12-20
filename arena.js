@@ -175,63 +175,150 @@ function quiz() {
   if (!q) return hub();
   return `<div class="game-question"><div class="pair">${portrait(q.id)}${q.other ? portrait(q.other) : ""}</div><h3>${q.other ? "Which has higher " + STATS[q.stat] + "?" : q.kind === "type" ? "What is its primary type?" : "Which generation introduced it?"}</h3>Streak ${player.streak} · Best ${player.best}</div><div class="answer-grid">${q.choices.map((c) => `<button class="answer ${result ? (c === q.correct ? "correct" : c === q.answer ? "wrong" : "") : ""}" data-cmd="answer" data-val="${esc(c)}" ${result ? "disabled" : ""}>${esc(cap(c))}${result && q.other ? " · " + byId.get(c === byId.get(q.id).name ? q.id : q.other).stats[q.stat] : ""}</button>`).join("")}</div>${result ? `<h3>${q.answer === q.correct ? "Correct! +10 points" : "Answer · " + esc(cap(q.correct))}</h3>${btn("Next question", "ask", q.kind)}` : ""}`;
 }
+function glyph(name) {
+  const shapes = {
+    battle:
+      "M3 3l5 1 12 13-3 3L4 8zM14 20l6-6M17 17l4 4M14 7l3-3 4-1-1 5-3 3M8 14l-5 6m1-6 6 6",
+    trade: "M3 8h17l-5-5m6 13H4l5 5",
+    lobby: "M2 12q10-11 20 0M6 16q6-7 12 0M11 20h2M2 6q10-7 20 0",
+    shop: "M5 7h14l2 14H3L5 7zm4 2V6a3 3 0 0 1 6 0v3",
+    paint: "M4 14L16 2l6 6L10 20l-8 2zM13 5l6 6M4 14l6 6",
+    index: "M4 3h16v18H4zM8 3v18m4-13h4m-4 4h4",
+    type: "M14 2L4 14h7l-1 8 10-12h-7z",
+    stat: "M4 21V11h3v10zM11 21V3h3v18zM18 21V7h3v14z",
+    generation: "M12 5q-5-3-10-1v15q5-2 10 1 5-3 10-1V4q-5-2-10 1v15",
+    day: "M3 6h18v15H3zM7 3v5m10-5v5M3 11h18m-13 4 3 3 5-5",
+    next: "M9 5l7 7-7 7",
+    coin: "M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v8",
+  };
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[name]}"/></svg>`;
+}
 function hub() {
-  const modes = [
-    ["⚔", "Battle", "Beat the computer · +25", "offer", "battle", "#ff997c"],
-    [
-      "⇄",
-      "Trade",
-      "Swap a Classic · +10 up to 3/day",
-      "offer",
-      "trade",
-      "#71ebcd",
-    ],
-    [
-      "✦",
-      "Pack shop",
-      "Random reveals from 150 pts",
-      "panel",
-      "shop",
-      "#ffdb66",
-    ],
-    [
-      "◎",
-      "Online arena",
-      token
-        ? peers.length +
-          (peers.length === 1 ? " trainer online" : " trainers online")
-        : "Connect with other trainers",
-      "panel",
-      token ? "lobby" : "profiles",
-      "#a1caff",
-    ],
-    [
-      "ϟ",
-      "Type trial",
-      "Guess the primary type · +10",
-      "ask",
-      "type",
-      "#c7ee76",
-    ],
-    ["≋", "Stat duel", "Compare two cards · +10", "ask", "stat", "#9bdffa"],
-    [
-      "#",
-      "Generation",
-      "Identify the debut generation · +10",
-      "ask",
-      "generation",
-      "#ffc4df",
-    ],
-    [
-      "✎",
-      "Color studio",
-      "Match the palette or draw freely",
-      "panel",
-      "paint",
-      "#c3b0ff",
-    ],
-  ];
-  return `<div class="hero"><small>SEASON 01　/　TRAINER LEAGUE</small><h1>Battle for ${player.wins % 10 >= 5 ? "Premium" : "Gold"}</h1><p>${5 - (player.wins % 5)} more wins to unlock a special card</p><progress max="5" value="${player.wins % 5}"></progress><div>${btn("My index · " + collected.size, "index")}${btn("Switch trainer", "panel", "profiles")}</div></div><div class="game-grid">${modes.map(([icon, title, desc, cmd, v, c]) => `<button class="game-card" data-cmd="${cmd}" data-val="${v}" style="--game-bg:${c}"><span class="game-icon">${icon}</span><div><h3>${title}</h3><p>${desc}</p></div></button>`).join("")}</div>${player.history.length ? "<h3>Recent activity</h3>" + player.history.map((t) => "<p>" + esc(t) + "</p>").join("") : ""}`;
+  const claimed = player.daily >= Math.floor(Date.now() / 86400000);
+  const remaining = 5 - (player.wins % 5);
+  const line = (icon, label, note, cmd, val) =>
+    `<button class="entry" data-cmd="${cmd}" data-val="${val}">${glyph(icon)}<strong>${label}</strong><small>${note}</small>${glyph("next")}</button>`;
+  return `<section class="vistaGame">
+<canvas width="480" height="156" id="terrain" aria-hidden="true"></canvas>
+<div><h1>Battle for ${player.wins % 10 >= 5 ? "Premium" : "Gold"}</h1>
+<div class="pips">${Array.from({ length: 5 }, (_, i) => `<i class="${i < player.wins % 5 ? "won" : ""}"></i>`).join("")}</div>
+<p>${collected.size === POKEMON.length ? "Index complete" : remaining + " more " + (remaining === 1 ? "win" : "wins") + " to unlock a rare card"}</p>
+<button class="fight" data-cmd="offer" data-val="battle">${glyph("battle")} Battle CPU ${glyph("next")}</button></div></section>
+<div class="daily">${glyph("day")}<strong>Daily check-in</strong><small>${claimed ? "Next reset at 00:00 UTC" : "Once a day"}</small><button data-cmd="checkin" ${claimed ? "disabled" : ""}>${claimed ? "Claimed +5" : "Claim 5 pts"}</button></div>
+<div class="menuBoard"><section><h2>Trainer desk</h2>
+${line("index", "My Pokédex", collected.size + " / 1,025", "index", "")}
+${line("shop", "Card shop", "From 150 pts", "panel", "shop")}
+${line("trade", "Trade with CPU", "+10 pts¹", "offer", "trade")}
+${line("lobby", "Online arena", token ? peers.length + " online" : "Connect", "panel", token ? "lobby" : "profiles")}</section>
+<section><h2>Mini games</h2>
+${line("type", "Type trial", "+10 pts", "ask", "type")}
+${line("stat", "Stat duel", "+10 pts", "ask", "stat")}
+${line("generation", "Generation quiz", "+10 pts", "ask", "generation")}
+${line("paint", "Color Studio", "Free play", "panel", "paint")}</section></div>
+<p class="fine">¹ First three trades each day. Battle wins earn 25 points.</p>
+${player.history.length ? '<section class="recap"><h2>Trainer log</h2>' + player.history.map((t) => "<p>" + esc(t) + "</p>").join("") + "</section>" : ""}`;
+}
+// A fixed pixel grid keeps distant ridges, flags and foreground foliage aligned.
+function terrain() {
+  const c = get("terrain")?.getContext?.("2d");
+  if (!c) return;
+  let seed = 721;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function block(x, y, w, h, col) {
+    c.fillStyle = col;
+    c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+  function disc(x, y, r, col) {
+    for (let i = -r; i <= r; i++) {
+      const w = Math.round(Math.sqrt(r * r - i * i));
+      block(x - w, y + i, 2 * w + 1, 1, col);
+    }
+  }
+  ["#594981", "#9860a1", "#dc7394", "#ff937a", "#ffb278", "#ffe090"].forEach(
+    (col, i) => block(0, i * 17, 480, 20, col),
+  );
+  disc(330, 61, 37, "#fff3b0");
+  for (let i = 0; i < 46; i++) {
+    const x = random() * 480,
+      y = random() * 78;
+    for (let j = 0; j < 5; j++)
+      block(
+        x + random() * 32,
+        y + j * 2,
+        random() * 48 + 5,
+        2,
+        y < 35 ? "#ffadc178" : "#ffda977d",
+      );
+  }
+  for (const [z, col] of ["#ba6382", "#814978", "#503961"].entries()) {
+    let drift = 0;
+    for (let x = 0; x < 480; x++) {
+      drift = drift * 0.94 + random() * 3 - 1.5;
+      const y =
+        70 + z * 17 + 13 * Math.sin(x / 26 + z) + 6 * Math.sin(x / 9) + drift;
+      block(x, y, 1, 156, col);
+    }
+  }
+  function pine(x, y, h, col) {
+    block(x - 1, y - h, 2, h, col);
+    for (let i = 1; i < 5; i++) {
+      const w = (i * h) / 18;
+      for (let j = 0; j < w; j++)
+        block(x - j, y - h + (i * h) / 7 + j * 1.4, j * 2 + 1, 3, col);
+    }
+  }
+  for (let i = 0; i < 96; i++)
+    pine(random() * 480, 126, 12 + random() * 38, "#382c54");
+  block(0, 121, 480, 35, "#342544");
+  for (let x = 0; x < 480; x += 3)
+    block(x, 118 + random() * 5, 3, 7, "#633451");
+  for (let y = 0; y < 34; y++) {
+    const w = 28 + y * 2.8;
+    block(330 - w, 122 + y, w * 2, 1, y < 10 ? "#fb9369" : "#c35b59");
+    for (let i = 0; i < 4; i++)
+      block(330 - w + random() * w * 2, 122 + y, random() * 6, 1, "#ffbf79");
+  }
+  for (const dir of [-1, 1]) {
+    const x = 330 + dir * 59;
+    block(x, 36, 3, 91, "#251d39");
+    block(x, 39, 1, 84, "#ffbe70");
+    block(x - 1, 33, 5, 5, "#ffde88");
+    for (let i = 0; i < 27; i++) {
+      const y = 40 + Math.round(2 * Math.sin(i / 5));
+      block(x + dir * (i + 2), y, 1, 27 - (i > 17 ? i - 17 : 0), "#a82049");
+      block(x + dir * (i + 2), y, 1, 22 - (i > 17 ? i - 17 : 0), "#f34448");
+    }
+    const cx = x + dir * 14;
+    for (let i = -6; i <= 6; i++) {
+      const w = 6 - Math.abs(i);
+      block(cx - w, 53 + i, w * 2 + 1, 1, "#fff3ba");
+    }
+    for (let j = 0; j < 16; j++)
+      pine(x + dir * (28 + random() * 95), 160, 35 + random() * 78, "#211e38");
+  }
+  for (let i = 0; i < 100; i++) {
+    const x = random() * 480,
+      y = 80 + random() * 76;
+    if (Math.abs(x - 330) > 58) block(x, y, 1 + random() * 2, 2, "#ffb459");
+  }
+}
+function shop() {
+  return `<h2>Card shop</h2><div class="pair">${[150, 500].map((cost, i) => `<div class="pack ${i ? "Premium" : ""}"><strong>?</strong><h2>Random ${i ? "Premium" : "Classic"}</h2>${btn("Buy · " + cost + " pts", "buy", i, player.points < cost || collected.size === POKEMON.length)}</div>`).join("")}</div>
+<p>One random species you don’t own. No duplicates.</p><h2>Choose a Classic · 450 pts</h2>
+<input class="input" type="search" id="specific" aria-label="Find a specific card" placeholder="Search by name or number"><div id="choices"></div>`;
+}
+function shopResults() {
+  const q = get("specific").value.trim().toLowerCase().replace(/^#/, "");
+  get("choices").innerHTML =
+    POKEMON.filter((p) =>
+      q ? p.name.toLowerCase().includes(q) || p.id === +q : p.id === current,
+    )
+      .slice(0, 8)
+      .map(
+        (p) =>
+          `<div class="buyline">${picture(p, true)}<b>${num(p.id)} ${esc(p.name)}</b>${btn(collected.has(p.id) ? "Owned" : "Buy · 450 pts", "choose", p.id, collected.has(p.id) || player.points < 450)}</div>`,
+      )
+      .join("") || "<p>No matching cards</p>";
 }
 function lobby() {
   return `<h2>Online arena</h2>${invites.map((v) => `<div class="notice">${esc(v.from)} → ${esc(v.to)} · ${v.mode === "trade" ? esc(byId.get(v.id).name) + " for " + esc(byId.get(v.want).name) : "Battle · " + STATS[v.stat] + " · " + esc(byId.get(v.id).name)} ${v.to === player.name ? btn("Accept", "accept", v.key) : ""}${btn("Cancel", "dismiss", v.key)}</div>`).join("")}<p>Your card for challenges and battle replies</p>${selector(player.cards, "mine")}<p>Trades require two unique Classic cards. Both trainers must agree.</p>${peers.map((p) => `<section class="notice"><h3>● ${esc(p.name)}</h3>${selector(p.cards, "want" + p.name, true)}${btn("Offer trade", "trade", p.name)}${btn("Challenge", "battle", p.name)}</section>`).join("") || "Waiting for another trainer…"}`;
@@ -252,7 +339,7 @@ function body() {
           "",
         )}${token ? btn("Go offline", "leave") : '<h3>New trainer</h3><input class="input" maxlength="16" id="trainer" placeholder="Trainer name">' + btn("Create offline", "create") + btn("Join online", "join")}<p>Online and offline collections are separate. Anyone using this browser can access these profiles.</p>`;
     case "shop":
-      return `<h2>Pack shop</h2><p>Each pack reveals one random missing card. No duplicates.</p><div class="pair">${[150, 500].map((cost, i) => `<div class="pack ${i ? "Premium" : ""}"><strong>✦</strong><h2>${i ? "Premium" : "Classic"}</h2>${btn("Buy · " + cost + " pts", "buy", i, player.points < cost || collected.size === POKEMON.length)}</div>`).join("")}</div><p>Earn 10 per quiz answer, 25 per win and 10 for each of your first three daily trades.</p>`;
+      return shop();
     case "cpu": {
       const c = player.cpu,
         battle = c.mode === "battle";
@@ -277,8 +364,17 @@ function body() {
   }
 }
 function renderPlay() {
+  const previous = get("specific")?.value || "";
+  const focused = get("specific")?.matches?.(":focus");
   get("main").innerHTML =
-    `<div class="arena"><div class="row">${screen ? btn("‹ Arena", "panel") : btn(player.name, "panel", "profiles")}<span id="presence">${disconnected ? "Reconnecting…" : token ? "● Online" : "Offline"}</span><b>✦ ${player.points} pts</b></div>${body()}</div>`;
+    `<div class="arena"><div class="row">${screen ? btn("‹ Arena", "panel") : btn(player.name + " ▾", "panel", "profiles")}<span id="presence">${disconnected ? "Reconnecting…" : token ? "● Online" : "Offline"}</span><b>${glyph("coin")} ${player.points} pts</b></div>${body()}</div>`;
+  if (!screen) terrain();
+  if (screen === "shop") {
+    get("specific").value = previous;
+    if (focused) get("specific").focus();
+    get("specific").oninput = shopResults;
+    shopResults();
+  }
   if (screen === "paint") paint();
   if (screen === "cpu" && player.cpu.mode === "battle") {
     for (const option of get("mine").options)
@@ -331,10 +427,20 @@ document.addEventListener("click", async (e) => {
       from: invites.find((v) => v.key === val)?.from,
       id,
     });
+  if (cmd === "choose") return move({ op: "choose", id: +val });
   if (cmd === "cpu") return move({ op: player.cpu.mode, id });
   move({ op: cmd, kind: val, answer: val, mode: val, premium: val === "1" });
 });
 setInterval(() => {
+  if (
+    page === "play" &&
+    !screen &&
+    get("terrain") &&
+    player.daily < Math.floor(Date.now() / 86400000) &&
+    document.querySelector?.('[data-cmd="checkin"]:disabled')
+  )
+    renderPlay();
+
   if (token && !document.hidden) move({ op: "sync" });
 }, 5000);
 refresh();
@@ -349,9 +455,18 @@ const inks = [
   "#27314b",
 ];
 function studio() {
-  return `<h2>Color studio</h2><p>Match the numbered wings of the moon moth. Pick a color, then tap a region.</p>
+  const ref = byId.get(current);
+  return `<h2>Color Studio</h2><div class="studioGrid"><section><label for="reference">Pokédex reference</label>
+<select class="select" id="reference">${POKEMON.map((p) => `<option value="${p.id}" ${p.id === current ? "selected" : ""}>${num(p.id)} ${esc(p.name)}</option>`).join("")}</select>
+<div id="sample">${portrait(ref.id)}${typeRow(ref)}</div>
+<p>Use your own line art for the selected entry. Changing the reference keeps your drawing.</p>
+<label class="chip">Load PNG or JPEG<input hidden id="upload" type="file" accept="image/png,image/jpeg"></label>
+<button class="chip" id="bonus">Moth puzzle</button></section><section>
 <div id="palette">${inks.map((color, i) => `<button style="background:${color}" aria-label="Color ${i + 1}">${i + 1}</button>`).join("")}</div>
-<svg id="moth" viewBox="0 0 320 244" fill="white" stroke="#202940" stroke-width="4" stroke-linejoin="round">
+<div id="progress" role="status">Draw below, or load line art and tap an area to fill it.</div>
+<div id="tools"><button class="chip" id="brush">Brush</button><button class="chip" id="fill">Fill</button><button class="chip" id="outline" disabled>Make outlines</button><button class="chip" id="undo">Undo</button></div>
+<canvas id="paper" width="640" height="640"></canvas>
+<div id="puzzle" hidden><svg id="moth" viewBox="0 0 320 244" fill="white" stroke="#202940" stroke-width="4" stroke-linejoin="round">
 <path fill="none" d="M160 88Q157 35 128 22M160 88Q163 35 192 22"/>
 ${[1, -1]
   .map(
@@ -366,10 +481,7 @@ ${[1, -1]
 <ellipse cx="160" cy="146" rx="23" ry="61"/><circle cx="160" cy="90" r="31"/>
 <path fill="#202940" d="M147 84v9m26-9v9" stroke-linecap="round"/>
 <path fill="none" d="M154 100q6 8 12 0"/>
-</svg><div id="progress" role="status"></div>
-<button class="chip" id="resetPaint">New puzzle</button>
-<label class="chip">Load your line art<input hidden id="upload" type="file" accept="image/png,image/jpeg"></label>
-<canvas hidden id="paper" width="640" height="640"></canvas>`;
+</svg><button class="chip" id="resetPaint">New puzzle</button></div></section></div>`;
 }
 function paint() {
   let ink = 0;
@@ -423,15 +535,80 @@ function paint() {
       update();
     };
   });
-  update();
-  get("resetPaint").onclick = () => panel("paint");
+  function puzzle(on) {
+    get("puzzle").hidden = !on;
+    get("tools").hidden = on;
+    get("paper").hidden = on;
+    get("bonus").textContent = on ? "Back to drawing" : "Moth puzzle";
+    if (on) update();
+    else
+      get("progress").textContent = "Drag to draw or tap a region with Fill.";
+  }
+  get("bonus").onclick = () => puzzle(get("puzzle").hidden);
+  get("resetPaint").onclick = () => {
+    panel("paint");
+    get("bonus").click();
+  };
+  get("reference").onchange = (e) => {
+    const p = byId.get(+e.target.value);
+    get("sample").innerHTML = portrait(p.id) + typeRow(p);
+    setColors(p);
+  };
+  function setColors(p) {
+    const t = TYPES[p.types[0]];
+    inks.splice(0, 3, t[0], t[2], TYPES[p.types.at(-1)][0]);
+    if (inks[0] === inks[2]) inks[2] = "#ffbc36";
+    colors.forEach((b, i) => (b.style.background = inks[i]));
+  }
+  setColors(byId.get(current));
   const paper = get("paper"),
     ctx = paper.getContext("2d");
+  let fill = false;
+  const history = [];
+  function snapshot() {
+    if (history.length >= 8) history.shift();
+    history.push(ctx.getImageData(0, 0, 640, 640));
+  }
+  function mode(value) {
+    fill = value;
+    get("brush").disabled = !fill;
+    get("fill").disabled = fill;
+  }
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, 640, 640);
+  mode(false);
+  get("brush").onclick = () => mode(false);
+  get("fill").onclick = () => mode(true);
+  get("undo").onclick = () => {
+    if (history.length) ctx.putImageData(history.pop(), 0, 0);
+  };
+  get("outline").onclick = () => {
+    snapshot();
+    const src = history.at(-1).data;
+    const image = ctx.createImageData(640, 640);
+    image.data.fill(255);
+    // Trace contrasting edges on the uploaded image, leaving flat regions fillable.
+    for (let y = 2; y < 638; y++)
+      for (let x = 2; x < 638; x++) {
+        const i = (y * 640 + x) * 4;
+        let edge = false;
+        for (let k = i; k < i + 3; k++)
+          if (
+            Math.abs(src[k + 8] - src[k - 8]) > 48 ||
+            Math.abs(src[k - 5120] - src[k + 5120]) > 48
+          )
+            edge = true;
+        if (edge) image.data.set([29, 34, 53], i);
+      }
+    ctx.putImageData(image, 0, 0);
+    mode(true);
+  };
   get("upload").onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     try {
       const img = await createImageBitmap(file);
+      snapshot();
       const scale = 640 / Math.max(img.width, img.height);
       ctx.fillStyle = "white";
       ctx.fillRect(0, 0, 640, 640);
@@ -443,24 +620,52 @@ function paint() {
         img.height * scale,
       );
       img.close();
-      get("moth").style.display = "none";
-      paper.hidden = false;
-      get("progress").textContent =
-        "Free paint · drag on your image to color it";
+      get("outline").disabled = false;
+      puzzle(false);
+      mode(true);
+      e.target.value = "";
     } catch {
       toast("Choose a PNG or JPEG image");
     }
   };
   paper.onpointerdown = (e) => {
+    snapshot();
+    const x = Math.floor((e.offsetX * 640) / paper.clientWidth),
+      y = Math.floor((e.offsetY * 640) / paper.clientHeight);
+    if (fill) {
+      const image = ctx.getImageData(0, 0, 640, 640),
+        data = image.data;
+      const target = data.slice(4 * (y * 640 + x), 4 * (y * 640 + x) + 3);
+      const rgb = inks[ink]
+        .slice(1)
+        .match(/../g)
+        .map((v) => parseInt(v, 16));
+      const stack = [y * 640 + x],
+        visited = new Uint8Array(640 * 640);
+      while (stack.length) {
+        const i = stack.pop();
+        if (visited[i]) continue;
+        visited[i] = 1;
+        if (target.some((v, k) => Math.abs(data[i * 4 + k] - v) > 30)) continue;
+        data.set(rgb, i * 4);
+        if (i % 640) stack.push(i - 1);
+        if (i % 640 < 639) stack.push(i + 1);
+        if (i >= 640) stack.push(i - 640);
+        if (i < 639 * 640) stack.push(i + 640);
+      }
+      ctx.putImageData(image, 0, 0);
+      return;
+    }
     paper.setPointerCapture(e.pointerId);
     ctx.beginPath();
+    ctx.moveTo(x, y);
     ctx.lineWidth = 16;
     ctx.lineCap = "round";
     ctx.strokeStyle = inks[ink];
     paper.onpointermove(e);
   };
   paper.onpointermove = (e) => {
-    if (!paper.hasPointerCapture(e.pointerId)) return;
+    if (fill || !paper.hasPointerCapture(e.pointerId)) return;
     ctx.lineTo(
       (e.offsetX * 640) / paper.clientWidth,
       (e.offsetY * 640) / paper.clientHeight,

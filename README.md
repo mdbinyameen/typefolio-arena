@@ -10,10 +10,12 @@ Offline profiles live in browser storage. Previous collections and favourites ca
 
 ## Rewards
 
+- Claim 5 points once per trainer per UTC day on the home screen. Online claims use server time.
+- Choose a specific unowned Classic card for 450 points in Card shop, or open a random pack.
 - Earn 10 points per correct answer. A Classic pack costs 150 and Premium costs 500. Each reveals a random missing species. Points have no cash value.
 - The higher base stat plus a random roll from 0 to 40 wins 25 points. Every fifth win grants a random Gold card and every tenth grants Premium instead, while species remain.
 - Only Classic cards can be traded. The first three daily trades earn 10 points each, resetting at midnight UTC.
-- Color studio includes a numbered moth puzzle and a freehand mode for your own PNG or JPEG. Images stay on the device. Leaving the studio clears the drawing.
+- Color Studio uses the selected Pokédex entry as a visual reference and derives a palette from its types. Upload a PNG or JPEG to trace outlines, paint and fill regions. The original moth puzzle is available separately. Images stay on the device. Leaving the studio clears the drawing.
 
 ## Hosting and Android
 

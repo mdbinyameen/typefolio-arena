@@ -97,6 +97,7 @@ const mime = {
   js: "text/javascript",
   css: "text/css",
   png: "image/png",
+  woff2: "font/woff2",
   webmanifest: "application/manifest+json",
 };
 require("node:http")
@@ -148,7 +149,7 @@ require("node:http")
     }
     const file = path === "/" ? "index.html" : path.slice(1);
     if (
-      !/^(index\.html|(?:app|pokemon-data|rules|arena|sw)\.js|styles\.css|manifest\.webmanifest|icon-(192|512)\.png)$/.test(
+      !/^(league\.woff2|index\.html|(?:app|pokemon-data|rules|arena|sw)\.js|styles\.css|manifest\.webmanifest|icon-(192|512)\.png)$/.test(
         file,
       )
     ) {

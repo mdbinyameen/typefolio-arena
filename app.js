@@ -214,7 +214,7 @@ function toggleFavorite(id) {
 function updateSheetButtons(id) {
   const btn = get("sheetCollect");
   if (btn && +btn.dataset.id === id)
-    btn.textContent = collected.has(id) ? "✓ My index" : "Pack shop";
+    btn.textContent = collected.has(id) ? "✓ My index" : "Card shop";
   const fav = get("sheetFavorite");
   if (fav && +fav.dataset.id === id)
     fav.textContent = favorites.has(id)
@@ -278,7 +278,7 @@ function renderDeck() {
  <section class="bio"><div class="region">GEN ${gen(p.id)} &nbsp; / &nbsp; ${["", "Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar & Hisui", "Paldea"][gen(p.id)]}</div>
  <h1>${esc(p.name)}</h1>${typeRow(p)}
  <p class="overview">${esc(summary(p))}</p>
- <div class="tools"><button data-action="collect" data-id="${p.id}">${collected.has(p.id) ? "✓ In my index" : "Pack shop"}</button><button data-action="detail" data-id="${p.id}">Full profile</button><button data-action="playHere">Arena</button></div>
+ <div class="tools"><button data-action="collect" data-id="${p.id}">${collected.has(p.id) ? "✓ In my index" : "Card shop"}</button><button data-action="detail" data-id="${p.id}">Full profile</button><button data-action="playHere">Arena</button></div>
  <div class="pager"><button aria-label="Previous card" data-action="prev" ${i === 0 ? "disabled" : ""}>↑</button><span>${i + 1} / ${deckIds.length.toLocaleString()} · Swipe up for next</span><button aria-label="Next card" data-action="next" ${i === deckIds.length - 1 ? "disabled" : ""}>↓</button></div>
  </section></article>`;
   animation = "";
@@ -582,7 +582,7 @@ function openProfile(id) {
     '</button><button class="tab-btn active" id="sheetCollect" data-action="collect" data-id="' +
     id +
     '">' +
-    (collected.has(id) ? "✓ My index" : "Pack shop") +
+    (collected.has(id) ? "✓ My index" : "Card shop") +
     '</button></div><div id="profileStats">' +
     statRows(p.stats) +
     matchupRows(p.types) +
@@ -865,10 +865,7 @@ document
     b.addEventListener("click", () => switchPage(b.dataset.page)),
   );
 get("random").addEventListener("click", randomDeck);
-get("home").addEventListener("click", () => {
-  deckIds = POKEMON.map((p) => p.id);
-  switchPage("deck");
-});
+get("home").addEventListener("click", () => route("play"));
 get("closeSheet").addEventListener("click", () => get("sheet").close());
 get("sheet").addEventListener("close", () => {
   if (!get("sheet").open) profileToken++;

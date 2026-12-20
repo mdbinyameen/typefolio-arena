@@ -125,6 +125,25 @@ const Arena = (() => {
       } else s.streak = 0;
       return { ...q, answer: m.answer };
     }
+    if (op === "checkin") {
+      const day = Math.floor(Date.now() / 86400000);
+      check(s.daily === undefined || s.daily < day, "Already claimed today");
+      s.daily = day;
+      s.points += 5;
+      log(s, "Daily check-in +5");
+      return;
+    }
+    if (op === "choose") {
+      check(
+        Number.isInteger(id) && species(id) && !s.cards[id],
+        "Choose a missing species",
+      );
+      check(s.points >= 450, "Earn more points first");
+      s.cards[id] = "Classic";
+      s.points -= 450;
+      log(s, "Selected " + species(id).name + " −450");
+      return { card: id };
+    }
     if (op === "buy") {
       const price = m.premium ? 500 : 150;
       check(s.points >= price, "Earn more points first");

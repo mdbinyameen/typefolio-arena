@@ -9,6 +9,7 @@ function element(id) {
   if (!map.has(id))
     map.set(id, {
       id,
+      value: "",
       innerHTML: "",
       textContent: "",
       dataset: {},
