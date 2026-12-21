@@ -10,7 +10,12 @@ activity=$(find typefolio-android/app/src/main/java -name MainActivity.java -pri
 test -n "$activity"
 sed -i 's/web\.setOnApplyWindowInsetsListener(/findViewById(android.R.id.content).setOnApplyWindowInsetsListener(/;s/web\.requestApplyInsets();/findViewById(android.R.id.content).requestApplyInsets();/' "$activity"
 grep -q 'android.R.id.content).setOnApplyWindowInsetsListener' "$activity"
-sed -i -E "s/versionCode [0-9]+/versionCode 330/;s/versionName '[^']*'/versionName '3.3.0-beta.1'/" typefolio-android/app/build.gradle
+sed -i -E "s/versionCode [0-9]+/versionCode 340/;s/versionName '[^']*'/versionName '3.4.0'/" typefolio-android/app/build.gradle
+# A distinct installation keeps the old debug app and its private collection intact.
+# Never change this ID between releases. Retain the Java namespace and WebView origin.
+sed -i -E 's/applicationId ["\x27][^"\x27]+["\x27]/applicationId "com.typefolio.companion.stable"/' typefolio-android/app/build.gradle
+grep -Fq 'applicationId "com.typefolio.companion.stable"' typefolio-android/app/build.gradle
+sed -i -E 's/android:label="[^"]+"/android:label="PokéQuest Stable"/' typefolio-android/app/src/main/AndroidManifest.xml
 cp tests/smoke-test.cjs typefolio-android/tests/
 cp README.md typefolio-android/
 node typefolio-android/tests/smoke-test.cjs
