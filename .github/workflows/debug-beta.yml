@@ -7,10 +7,10 @@ concurrency: arena-stable-updates
 env:
   TAG: stable-${{ github.run_number }}
   REV: ${{ github.sha }}
-  GH_REPO: mdbinyameen/pokefolio
+  GH_REPO: mdbinyameen/typefolio-arena
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && github.repository == 'mdbinyameen/pokefolio'
+    if: github.ref == 'refs/heads/main' && github.repository == 'mdbinyameen/typefolio-arena'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
