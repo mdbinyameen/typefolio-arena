@@ -1,4 +1,16 @@
-# Typefolio — Creature Card Arena
+# Typefolio Arena
+
+[Play the new edition](https://mdbinyameen.github.io/typefolio-arena/arena.html) · [Android builds](https://github.com/mdbinyameen/typefolio-arena/actions/workflows/play.yml)
+
+Collect 96 original pixel creatures, compare their stats, play quizzes and duels, and trade with the computer. All points are earned in play. No account or purchase is required.
+
+## Android release candidate
+
+The Play workflow builds only arena.html and the Android wrapper defined in [.github/workflows/play.yml](.github/workflows/play.yml). The application ID is `com.mdbinyameen.typefolio.arena`. The CI artifact contains an unsigned release bundle and a debug APK for testing. Sign the AAB privately with the developer upload key before submitting to Play Console. Do not distribute the debug APK as a production release.
+
+This edition has separate storage. It cannot import legacy cards. Keep existing installations intact and [back up legacy collections](UPDATES.md). The Android game runs offline. See Privacy policy inside the game. Before release verify signing, persistence, device layouts, accessibility, the store listing, audience and privacy disclosures.
+
+## Legacy prototype
 
 An independent, experimental card-collection and creature encyclopedia project for web, Android and iPhone web apps. The existing prototype still includes third-party Pokémon reference content and is not cleared for public store distribution.
 
