@@ -1,12 +1,11 @@
-name: Publish Arena debug beta
+name: Package stable Android update
 on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: arena-debug-330-beta1
+concurrency: arena-stable-updates
 env:
-  TAG: v3.3.0-beta.1
-  APK: PokeQuest-Arena-v3.3.0-beta.1-debug.apk
+  TAG: stable-${{ github.run_number }}
   REV: ${{ github.sha }}
   GH_REPO: mdbinyameen/pokefolio
 jobs:
@@ -41,23 +40,39 @@ jobs:
         run: |
           node tests/rules.cjs
           sh package-android.sh
-      - name: Build with Android automatic debug signing
-        working-directory: typefolio-android
-        run: gradle --no-daemon assembleDebug
-      - name: Verify APK signature and debug flag
+          sed -i -E "s/versionCode [0-9]+/versionCode $((340 + GITHUB_RUN_NUMBER))/" typefolio-android/app/build.gradle
+      - name: Build the unsigned Stable APK
+        run: |
+          (cd typefolio-android && gradle --no-daemon assembleRelease)
+          cp typefolio-android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
+          bash -n sign-update.sh
+          sha256sum unsigned.apk sign-update.sh UPDATES.md > SHA256SUMS
+          zip -q Stable-update.zip unsigned.apk sign-update.sh UPDATES.md SHA256SUMS
+      - name: Verify upgrade continuity with isolated test keys, never published
         run: |
           set -euo pipefail
-          cp typefolio-android/app/build/outputs/apk/debug/app-debug.apk "$APK"
-          tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/apksigner" verify --verbose --print-certs "$APK"
-          "$tools/aapt" dump badging "$APK" > badging.txt
-          grep '^package:' badging.txt
-          grep '^application-debuggable' badging.txt
-          sha256sum "$APK" | tee "$APK.sha256"
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          for key in first other; do
+            keytool -genkeypair -alias fixture -keystore "$work/$key.jks" -keyalg RSA -validity 2 -dname CN=Test -storepass testing -keypass testing
+          done
+          check_sign() {
+            HOME="$work" bash sign-update.sh "$1" "$work/$2.jks" fixture <<< testing
+          }
+          check_sign unsigned.apk first
+          sed -i -E "s/versionCode [0-9]+/versionCode $((341 + GITHUB_RUN_NUMBER))/" typefolio-android/app/build.gradle
+          (cd typefolio-android && gradle --no-daemon assembleRelease)
+          second=typefolio-android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if check_sign "$second" other 2>"$work/error"; then exit 1; fi
+          grep -F 'Different signing key' "$work/error"
+          check_sign "$second" first
+          if check_sign unsigned.apk first 2>"$work/error"; then exit 1; fi
+          grep -F 'Older version refused' "$work/error"
       - uses: actions/upload-artifact@v4
         with:
-          name: debug-beta
-          path: PokeQuest-Arena-*-debug.apk*
+          name: stable-package
+          path: Stable-update.zip
           if-no-files-found: error
   publish:
     needs: build
@@ -67,23 +82,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: debug-beta
-      - name: Attach to the matching prerelease and verify download
+          name: stable-package
+      - name: Publish only unsigned files and the local signing helper
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha256sum -c "$APK.sha256"
-          cat > notes.md <<'NOTES'
-          [Play in the browser](https://mdbinyameen.github.io/pokefolio/)
-
-          - Wrong answers cost 5 points, losses cost 10 and trades cost 5 per trainer. Balances stop at zero.
-          - Back out of a CPU trade for 2 points and keep your card.
-          - Classic packs give 3 cards and Premium packs give 2.
-          - Search in the header. Android uses the system insets to keep controls clear of the status bar.
-
-          This automatically signed debug APK is for testing. A changed signing key can prevent an in-place update. Uninstalling may erase progress. Keep Play Protect enabled and leave blocked builds uninstalled.
-          NOTES
-          gh release create "$TAG" "$APK" "$APK.sha256" --target "$REV" --prerelease --title "PokéQuest Arena 3.3.0 beta · Packs and scoring" --notes-file notes.md
-          gh release download "$TAG" --pattern "$APK" --dir verify
-          cmp "$APK" "verify/$APK"
+          unzip -q Stable-update.zip
+          sha256sum -c SHA256SUMS
+          gh release create "$TAG" Stable-update.zip --target "$REV" --prerelease --title "PokéQuest Stable · Local signing kit $GITHUB_RUN_NUMBER" --notes-file UPDATES.md
+          gh release download "$TAG" --pattern Stable-update.zip --dir verify
+          cmp Stable-update.zip verify/Stable-update.zip
