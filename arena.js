@@ -420,14 +420,76 @@ ${
 }
 ${player.history.length ? "<p>Latest · " + esc(player.history[0]) + "</p>" : ""}`;
 }
+// Only offline trainer progress travels. Account tokens never leave this browser.
+function progressText() {
+  const stars = locals.map((p,i) => load("stars.local." + p.name, i ? [] : load("favorites", [])));
+  return JSON.stringify({arena:1, profiles:locals, stars, active:localIndex});
+}
+function decodeProgress(text) {
+  const data = JSON.parse(text);
+  const check = ok => Arena.check(ok, "Invalid backup. No trainers changed.");
+  const raw = Array.isArray(data);
+  check(raw || data?.arena === 1);
+  const profiles = raw ? data : data.profiles;
+  check(Array.isArray(profiles) && profiles.length > 0);
+  const names = new Set(locals.map(p => p.name));
+  const valid = id => Number.isInteger(id) && byId.has(id);
+  return profiles.map((source,i) => {
+    check(typeof source?.name === "string" && /^[a-zA-Z0-9_-]{2,16}$/.test(source.name));
+    let name = source.name;
+    for (let n=2; names.has(name); n++) {
+      const suffix = "_" + n;
+      name = source.name.slice(0,16-suffix.length) + suffix;
+    }
+    names.add(name);
+    const cards = source.cards;
+    check(cards && typeof cards === "object" && !Array.isArray(cards) && Object.keys(cards).length);
+    for (const [id,tier] of Object.entries(cards)) {
+      check(String(+id) === id && valid(+id) && ["Classic","Gold","Premium"].includes(tier));
+    }
+    const trainer = {name,cards,history:[]};
+    for (const k of ["points","wins","streak","best","correct","played","trades","day","daily"]) {
+      const v = source[k] ?? 0;
+      check(Number.isSafeInteger(v) && v >= 0);
+      trainer[k] = v;
+    }
+    if (Array.isArray(source.history)) trainer.history = source.history.filter(v=>typeof v === "string").slice(0,6);
+    const stars = raw ? [] : data.stars?.[i];
+    check(Array.isArray(stars) && stars.every(valid));
+    return {trainer, stars, active:i === data.active};
+  });
+}
+function restoreProgress(rows) {
+  const before = JSON.stringify(locals);
+  const stored = localStorage.getItem("typefolio.profiles");
+  Arena.check(stored === before, "Progress changed. Reopen the app and try again.");
+  const start = locals.length;
+  const next = locals.concat(rows.map(r=>r.trainer));
+  for (const {trainer, stars} of rows) {
+    const k = "typefolio.stars.local." + trainer.name;
+    localStorage.setItem(k, JSON.stringify(stars));
+  }
+  localStorage.setItem("typefolio.profiles", JSON.stringify(next));
+  locals.push(...rows.map(r=>r.trainer));
+  local(start + Math.max(0,rows.findIndex(r=>r.active)));
+}
+function backupPanel() {
+  return '<section><h2>Collection backup</h2><p>Offline trainers, card tiers, points, wins and favourites. Keep your copy private. Online accounts and artwork are excluded.</p>' +
+    btn("Select backup text", "exportProgress") +
+    '<p>Copy the selected text to a private note. To restore, replace the text below with your backup or the old app’s typefolio.profiles value.</p>' +
+    '<textarea id="progressData" class="input" style="width:100%;height:9rem;font-size:16px" aria-label="Collection data" spellcheck="false"></textarea>' +
+    btn("Preview restore", "previewProgress") + '<div id="restoreSummary" role="status"></div></section>';
+}
+let previewText = "";
 function body() {
   switch (screen) {
     case "quiz":
       return quiz();
     case "lobby":
       return lobby() + btn("Go offline", "leave");
+    case "backup": return backupPanel();
     case "profiles":
-      return `${tradeMode ? "" : trainerPass()}<h2>${tradeMode ? "Trade with trainers" : "Trainer profiles"}</h2>${tradeMode ? "<p>Choose an online trainer or join online to offer a trade.</p>" : ""}<p>Offline · saved here</p>${locals.map((p, i) => btn(p.name, "local", i)).join("")}<p>Online · access saved in this browser</p>${load(
+      return `${tradeMode ? "" : trainerPass()}<h2>${tradeMode ? "Trade with trainers" : "Trainer profiles"}</h2>${tradeMode ? "<p>Choose an online trainer or join online to offer a trade.</p>" : ""}${!token && !tradeMode ? btn("Back up or restore", "panel", "backup") : ""}<p>Offline · saved here</p>${locals.map((p, i) => btn(p.name, "local", i)).join("")}<p>Online · access saved in this browser</p>${load(
         "accounts",
         [],
       )
@@ -519,6 +581,30 @@ document.addEventListener("click", async (e) => {
   if (!target) return;
   const { cmd, val } = target.dataset;
   const id = Number(get("mine")?.value);
+  if (cmd === "exportProgress" && !token) {
+    const field = get("progressData");
+    field.value = progressText();
+    field.focus(); field.select();
+    get("restoreSummary").textContent = "Use Copy, then paste into a private note.";
+    return;
+  }
+  if (["previewProgress","restoreProgress"].includes(cmd) && !token && !busy) {
+    const box = get("restoreSummary");
+    try {
+      const text = get("progressData").value.trim();
+      const rows = decodeProgress(text);
+      if (cmd === "previewProgress") {
+        previewText = text;
+        box.innerHTML = rows.map(({trainer:p,stars}) => '<p>' + esc(p.name) + ' · ' + Object.keys(p.cards).length + ' cards · ' + p.points + ' pts · ' + stars.length + ' favourites</p>').join("") + '<p>Your existing trainers will stay unchanged.</p>' + btn("Restore as new trainers", "restoreProgress");
+      } else {
+        Arena.check(text === previewText, "Preview the new text first.");
+        restoreProgress(rows);
+        previewText = "";
+        toast("Restored as new trainers");
+      }
+    } catch (err) { box.textContent = err instanceof SyntaxError ? "Paste a complete backup first." : err.message; }
+    return;
+  }
   if (cmd === "unseal" && screen === "sealed") {
     screen = "reward";
     renderPlay();
