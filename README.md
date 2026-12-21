@@ -1,4 +1,6 @@
-# PokéQuest Arena
+# Typefolio — Creature Card Arena
+
+An independent, experimental card-collection and creature encyclopedia project for web, Android and iPhone web apps. The existing prototype still includes third-party Pokémon reference content and is not cleared for public store distribution.
 
 [Play in the browser](https://mdbinyameen.github.io/pokefolio/) · [Android Studio source](./PokeQuest-Arena-Android-Studio.zip)
 
@@ -24,6 +26,16 @@ Offline profiles live in browser storage. Previous collections and favourites ca
 - The higher base stat plus a random roll from 0 to 40 wins 25 points. Every fifth win grants a random Gold card and every tenth grants Premium instead, while species remain.
 - Only Classic cards can be traded. The first three daily trades earn 10 points each, resetting at midnight UTC.
 - Color Studio uses the selected Pokédex entry as a visual reference and derives a palette from its types. Upload a PNG or JPEG to trace outlines, paint and fill regions. The original moth puzzle is available separately. Images stay on the device. Leaving the studio clears the drawing.
+
+## Android updates and collection safety
+
+- Keep the same Android application ID and signing certificate for every in-place update, with a higher version code. Keep a private backup of the signing key.
+- Do not uninstall a working installation just to install a differently signed APK. Export and verify a collection backup first. See [update and migration instructions](./UPDATES.md) and [GitHub releases](../../releases).
+- Stable Android builds are available for developer signing and testing. Play Protect should remain enabled; signing alone does not guarantee acceptance.
+
+## Publication readiness
+
+This repository is a development prototype, not an approved Google Play or App Store release. Pokémon characters, names, artwork, marks and ball designs are third-party intellectual property. A fan-project disclaimer or API attribution does not grant distribution rights. Before public store submission, obtain applicable permissions or replace these materials with original or properly licensed content, including the icon, screenshots and marketing copy. Review the [Google Play intellectual property policy](https://support.google.com/googleplay/android-developer/answer/9888072), prepare a signed Android App Bundle, meet current target SDK and testing requirements, and accurately complete privacy, data safety and content-rating declarations. Do not upload signing credentials.
 
 ## Hosting and Android
 
