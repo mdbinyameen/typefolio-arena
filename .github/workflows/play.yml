@@ -1,0 +1,100 @@
+name: Typefolio Play candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [arena.html, .github/workflows/play.yml]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Assemble isolated offline edition
+        run: |
+          set -eu
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          mkdir -p play/src/main/{java,assets,res/drawable}
+          cp arena.html play/src/main/assets/index.html
+          cd play
+          cat > settings.gradle <<'END'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          rootProject.name = 'TypefolioArena'
+          END
+          cat > build.gradle <<'END'
+          plugins { id 'com.android.application' version '8.11.1' }
+          android {
+            namespace 'com.mdbinyameen.typefolio.arena'
+            compileSdk 36
+            defaultConfig {
+              applicationId 'com.mdbinyameen.typefolio.arena'
+              minSdk 26
+              targetSdk 36
+              versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER'))
+              versionName '1.0.' + System.getenv('GITHUB_RUN_NUMBER')
+            }
+          }
+          END
+          cat > src/main/AndroidManifest.xml <<'END'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Typefolio Arena" android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@drawable/crest" android:theme="@android:style/Theme.Material.NoActionBar">
+              <activity android:name=".Arena" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          END
+          cat > src/main/res/drawable/crest.xml <<'END'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+          <path android:fillColor="#10141e" android:pathData="M0,0H108V108H0Z"/>
+          <path android:fillColor="#9cf5cb" android:pathData="M24,25L46,39H62L84,25V55L72,76L54,85L36,76L24,55Z"/>
+          <path android:fillColor="#17233a" android:pathData="M33,47L49,53V62L33,56ZM75,47L59,53V62L75,56ZM47,69H61L54,76Z"/>
+          </vector>
+          END
+          cat > src/main/java/Arena.java <<'END'
+          package com.mdbinyameen.typefolio.arena;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import android.view.*;
+          public final class Arena extends Activity {
+            public void onCreate(Bundle state) {
+              super.onCreate(state);
+              WebView web=new WebView(this);
+              web.setOnApplyWindowInsetsListener((v,w)->{
+                v.setPadding(w.getSystemWindowInsetLeft(),w.getSystemWindowInsetTop(),w.getSystemWindowInsetRight(),w.getSystemWindowInsetBottom());return w.consumeSystemWindowInsets();
+              });
+              setContentView(web);
+              WebSettings cfg=web.getSettings();
+              cfg.setJavaScriptEnabled(true);
+              cfg.setDomStorageEnabled(true);
+              cfg.setAllowFileAccess(false);
+              cfg.setAllowContentAccess(false);
+              cfg.setBlockNetworkLoads(true);
+              web.setWebViewClient(new WebViewClient(){public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}});
+              try(java.io.InputStream stream=getAssets().open("index.html"); java.util.Scanner scan=new java.util.Scanner(stream,"UTF-8")){
+                web.loadDataWithBaseURL("https://appassets.androidplatform.net/",scan.useDelimiter("\\A").next(),"text/html","UTF-8",null);
+              } catch(java.io.IOException ex){throw new IllegalStateException(ex);}
+            }
+          }
+          END
+          gradle --no-daemon bundleRelease assembleDebug
+          unzip -l build/outputs/bundle/release/*.aab | grep 'base/assets/index.html'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Typefolio-unsigned-bundle-and-debug-apk
+          path: |
+            play/build/outputs/bundle/release/*.aab
+            play/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
