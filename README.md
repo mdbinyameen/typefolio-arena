@@ -1,20 +1,12 @@
-# Typefolio Arena
+# PokéQuest Arena
 
-[Play the new edition](https://mdbinyameen.github.io/typefolio-arena/arena.html) · [Android builds](https://github.com/mdbinyameen/typefolio-arena/actions/workflows/play.yml)
+[Play the original game](https://mdbinyameen.github.io/typefolio-arena/) · [Android releases](https://github.com/mdbinyameen/typefolio-arena/releases) · [Transfer your cards](UPDATES.md) · [Android Studio source](./PokeQuest-Arena-Android-Studio.zip)
 
-Collect 96 original pixel creatures, compare their stats, play quizzes and duels, and trade with the computer. All points are earned in play. No account or purchase is required.
+Browse the 1,025-entry Pokémon index, build your collection, play quizzes, battle and trade. This unofficial fan project is the default web and Android edition in this repository.
 
-## Android release candidate
+> **Still on Android v3.3.0 beta? Keep it installed.** Its temporary signing key was lost. The Stable APK installs separately and starts with its own collection. [Copy your offline trainers on Mac or Linux](UPDATES.md) before changing anything. Compare cards, tiers and points after restoring, then reopen Stable to verify your save. Never clear the beta’s storage to fix an install error.
 
-The Play workflow builds only arena.html and the Android wrapper defined in [.github/workflows/play.yml](.github/workflows/play.yml). The application ID is `com.mdbinyameen.typefolio.arena`. The CI artifact contains an unsigned release bundle and a debug APK for testing. Sign the AAB privately with the developer upload key before submitting to Play Console. Do not distribute the debug APK as a production release.
-
-This edition has separate storage. It cannot import legacy cards. Keep existing installations intact and [back up legacy collections](UPDATES.md). The Android game runs offline. See Privacy policy inside the game. Before release verify signing, persistence, device layouts, accessibility, the store listing, audience and privacy disclosures.
-
-## Legacy prototype
-
-An independent, experimental card-collection and creature encyclopedia project for web, Android and iPhone web apps. The existing prototype still includes third-party Pokémon reference content and is not cleared for public store distribution.
-
-[Play in the browser](https://mdbinyameen.github.io/typefolio-arena/) · [Android Studio source](./PokeQuest-Arena-Android-Studio.zip)
+Stable-update.zip contains an unsigned APK and a local signing helper. Use the same private key for every Stable update. The separate [Typefolio Arena experiment](arena.html) cannot import these collections.
 
 Use the sun or moon button in the header to switch between Light and Dark. The setting is saved on this device. The glass controls adapt to both themes.
 
@@ -53,7 +45,7 @@ This repository is a development prototype, not an approved Google Play or App S
 
 The Node service binds to loopback. Use an HTTPS reverse proxy and persistent SQLite storage (`DB`, default arena.sqlite, and `PORT`, default 8787). Run a single instance because pending invitations are in memory. For a separate static origin, set WEB_ORIGIN on the server and change endpoint in arena.js to the full HTTPS URL ending in /arena. GitHub Pages alone supports offline profiles only. Configure rate limits, account recovery and abuse controls before public release.
 
-Extract PokeQuest-Arena-Android-Studio.zip and open typefolio-android with JDK 17, Gradle 8.9 and Android SDK 35. The application ID remains unchanged. To update assets, extract first, edit the root web files, then run `sh package-android.sh`. The archive is a base project. Copy the current root index.html, styles.css, app.js and arena.js into typefolio-android/app/src/main/assets before a local build, as CI does.
+Extract PokeQuest-Arena-Android-Studio.zip and open typefolio-android with JDK 17, Gradle 8.9 and Android SDK 35. Stable uses its own application ID, separate from the v3.3 beta. To update assets, extract first, edit the root web files, then run `sh package-android.sh`. The archive is a base project. Copy the current root index.html, styles.css, app.js and arena.js into typefolio-android/app/src/main/assets before a local build, as CI does.
 
 [Android Actions](../../actions/workflows/build-android.yml) produces an unsigned release APK and AAB for developer signing only. Use the owner's release signing configuration for APK distribution or sign the bundle with the upload key for Play Console internal testing. Never commit a keystore or passwords. Signing does not guarantee Play Protect approval. A release signed with a different key cannot update a debug installation in place.
 
