@@ -12,11 +12,11 @@ permissions:
 concurrency: arena-sign-321-beta1
 jobs:
   sign:
-    if: github.ref == 'refs/heads/main' && github.repository == 'mdbinyameen/pokefolio'
+    if: github.ref == 'refs/heads/main' && github.repository == 'mdbinyameen/typefolio-arena'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      GH_REPO: mdbinyameen/pokefolio
+      GH_REPO: mdbinyameen/typefolio-arena
       TAG: v3.2.1-beta.1
       APK: PokeQuest-Arena-v3.2.1-beta.1.apk
       REV: c02acb0edd4b60e509e82dc24f2d25cfe2de1c67
