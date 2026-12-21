@@ -2,7 +2,7 @@
 
 An independent, experimental card-collection and creature encyclopedia project for web, Android and iPhone web apps. The existing prototype still includes third-party Pokémon reference content and is not cleared for public store distribution.
 
-[Play in the browser](https://mdbinyameen.github.io/pokefolio/) · [Android Studio source](./PokeQuest-Arena-Android-Studio.zip)
+[Play in the browser](https://mdbinyameen.github.io/typefolio-arena/) · [Android Studio source](./PokeQuest-Arena-Android-Studio.zip)
 
 Use the sun or moon button in the header to switch between Light and Dark. The setting is saved on this device. The glass controls adapt to both themes.
 
