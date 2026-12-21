@@ -18,7 +18,7 @@ Keep the v3.3 beta installed. Its signing key was generated on a temporary build
 })();
 ~~~
 
-5. Disconnect and turn off USB debugging. Use a private transfer method to get the text to the phone. Open Stable or [the web app](https://mdbinyameen.github.io/pokefolio/), tap your trainer name → **Back up or restore**, paste the text and select **Preview restore**. Compare card counts and points before choosing **Restore as new trainers**. Matching names get a suffix. Open My Pokédex and verify the tiers, then reopen the app to check persistence. The web app and APK have separate storage. Restoring one does not change the other. Leave the original beta installed.
+5. Disconnect and turn off USB debugging. Use a private transfer method to get the text to the phone. Open Stable or [the web app](https://mdbinyameen.github.io/typefolio-arena/), tap your trainer name → **Back up or restore**, paste the text and select **Preview restore**. Compare card counts and points before choosing **Restore as new trainers**. Matching names get a suffix. Open My Pokédex and verify the tiers, then reopen the app to check persistence. The web app and APK have separate storage. Restoring one does not change the other. Leave the original beta installed.
 
 ## Install Stable on Mac or Linux
 
