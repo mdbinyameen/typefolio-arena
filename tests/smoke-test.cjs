@@ -90,6 +90,21 @@ for (const file of ["rules.js", "app.js", "arena.js"])
   assert.equal(player.points,30)
   for(let i=0;i<12;i++){await move({op:"ask",kind:"type"});await move({op:"answer",answer:player.quiz.correct})}
   await move({op:"buy"});assert.equal(screen,"sealed");assert.match(get("main").innerHTML,/Tap to reveal/);screen="reward";renderPlay();assert.match(get("main").innerHTML,/Added to My index/);assert.equal(player.points,0);assert.equal(collected.size,initial+3);assert.equal(result.cards.length,3)
+  const oldProgress=JSON.stringify(locals), oldCount=locals.length;
+  const raw=decodeProgress(oldProgress);
+  assert.equal(raw[0].trainer.name,"Rookie_2");
+  const snapshot=progressText();
+  const rows=decodeProgress(snapshot);
+  assert.equal(JSON.stringify(rows[0].trainer.cards),JSON.stringify(player.cards));
+  assert.equal(rows[0].trainer.points,player.points);
+  assert.deepEqual([...rows[0].stars],[...favorites]);
+  assert.throws(()=>decodeProgress('[{"name":"Bad","cards":{"5000":"Gold"}}]'));
+  assert.throws(()=>decodeProgress('[{"name":"Bad","cards":{"2":"Bogus"}}]'));
+  assert.equal(JSON.stringify(locals),oldProgress);
+  restoreProgress(rows);
+  assert.equal(locals.length,oldCount*2);
+  assert.equal(JSON.stringify(locals.slice(0,oldCount)),oldProgress);
+  assert.equal(JSON.parse(localStorage.getItem("typefolio.profiles")).length,locals.length);
   go(1,{reset:true});openProfile(1);assert.match(get("sheetContent").innerHTML,/Base stats/);
   await Promise.resolve();await Promise.resolve();
   console.log("PASS: all 1,025 entries, offline stats, navigation, search/filters, collection, favourites, type matchups, three quizzes and reward draw.");
